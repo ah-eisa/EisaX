@@ -1,0 +1,11 @@
+# Backups
+*.bak
+*.pre-*
+*.backup
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets (if any .env added later)
+.env

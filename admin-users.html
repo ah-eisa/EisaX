@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EisaX — User Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0b0b0f;
+    --surface: #111118;
+    --panel:   #16161f;
+    --border:  #1e1e2e;
+    --text:    #e2e2f0;
+    --muted:   #6b6b8a;
+    --accent:  #6366f1;
+    --accent-h:#818cf8;
+    --gold:    #c9a84c;
+    --success: #10b981;
+    --danger:  #ef4444;
+    --warn:    #f59e0b;
+    --font:    'IBM Plex Mono', monospace;
+  }
+
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); }
+
+  /* ── Top bar ── */
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 28px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-hex { width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--gold));clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%); }
+  .logo-text { font-size:1.1rem;font-weight:600;letter-spacing:.04em; }
+  .logo-text span { color:var(--gold); }
+  .topbar-title { font-size:.85rem;color:var(--muted);margin-left:8px; }
+  .spacer { flex:1; }
+  .topbar-user { font-size:.8rem;color:var(--muted); }
+
+  .topbar-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); border-radius:4px; padding:5px 12px;
+    font-family:var(--font);font-size:.75rem;cursor:pointer;
+    transition: border-color .2s, color .2s;
+  }
+  .topbar-btn:hover { border-color:var(--accent);color:var(--accent); }
+
+  /* ── Layout ── */
+  .layout { display:flex; gap:24px; padding:28px; max-width:1100px; margin:0 auto; }
+
+  /* ── Create user card ── */
+  .create-card {
+    flex:0 0 300px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:10px;
+    padding:24px;
+    height:fit-content;
+  }
+  .create-card h3 { font-size:.85rem;font-weight:600;margin-bottom:20px;color:var(--accent);letter-spacing:.06em; }
+
+  .field { margin-bottom:14px; }
+  label { display:block;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px; }
+  input[type="text"],input[type="email"],select {
+    width:100%;background:var(--bg);border:1px solid var(--border);
+    border-radius:5px;color:var(--text);font-family:var(--font);
+    font-size:.85rem;padding:8px 12px;outline:none;transition:border-color .2s;
+  }
+  input:focus,select:focus { border-color:var(--accent); }
+  select option { background:var(--surface); }
+
+  .btn-create {
+    width:100%;background:var(--accent);color:#fff;border:none;
+    border-radius:5px;font-family:var(--font);font-size:.85rem;font-weight:600;
+    padding:10px;cursor:pointer;transition:background .2s;margin-top:4px;
+  }
+  .btn-create:hover { background:var(--accent-h); }
+  .btn-create:disabled { opacity:.5;cursor:not-allowed; }
+
+  .create-result {
+    margin-top:16px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:14px;
+    font-size:.78rem;
+    display:none;
+  }
+  .create-result .field-row { display:flex;justify-content:space-between;margin-bottom:6px;align-items:center; }
+  .create-result .field-val { color:var(--text);font-weight:500; }
+  .create-result .pw-box {
+    background:var(--bg);border:1px solid var(--border);border-radius:4px;
+    padding:6px 10px;font-size:.85rem;color:var(--gold);word-break:break-all;
+    cursor:pointer;margin-top:4px;
+  }
+  .create-result .copy-hint { font-size:.65rem;color:var(--muted);margin-top:4px; }
+
+  .err-msg { color:var(--danger);font-size:.75rem;margin-top:10px; }
+
+  /* ── Users table ── */
+  .table-card {
+    flex:1;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+  }
+
+  .table-header {
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 20px;
+    border-bottom:1px solid var(--border);
+  }
+  .table-header h3 { font-size:.85rem;font-weight:600;letter-spacing:.06em; }
+  .count-badge {
+    background:rgba(99,102,241,.15);color:var(--accent);
+    border:1px solid rgba(99,102,241,.25);border-radius:4px;
+    font-size:.7rem;padding:2px 8px;
+  }
+  .refresh-btn {
+    background:transparent;border:1px solid var(--border);color:var(--muted);
+    border-radius:4px;padding:5px 12px;font-family:var(--font);font-size:.75rem;cursor:pointer;
+    transition:border-color .2s,color .2s;
+  }
+  .refresh-btn:hover { border-color:var(--accent);color:var(--accent); }
+
+  table { width:100%;border-collapse:collapse; }
+  thead tr { background:var(--panel); }
+  th {
+    text-align:left;font-size:.65rem;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.1em;
+    padding:10px 16px;border-bottom:1px solid var(--border);
+  }
+  td { padding:11px 16px;font-size:.8rem;border-bottom:1px solid rgba(30,30,46,.7); }
+  tbody tr:hover { background:rgba(99,102,241,.04); }
+  tbody tr:last-child td { border-bottom:none; }
+
+  .badge-role {
+    display:inline-block;border-radius:4px;
+    font-size:.65rem;padding:2px 8px;letter-spacing:.06em;
+  }
+  .badge-admin  { background:rgba(201,168,76,.15);color:var(--gold);  border:1px solid rgba(201,168,76,.3); }
+  .badge-user   { background:rgba(99,102,241,.15);color:var(--accent);border:1px solid rgba(99,102,241,.3); }
+
+  .badge-status {
+    display:inline-block;border-radius:4px;
+    font-size:.65rem;padding:2px 8px;
+  }
+  .badge-active   { background:rgba(16,185,129,.15);color:var(--success);border:1px solid rgba(16,185,129,.3); }
+  .badge-inactive { background:rgba(239,68,68,.15); color:var(--danger); border:1px solid rgba(239,68,68,.3); }
+
+  .action-btn {
+    background:transparent;border:1px solid var(--border);color:var(--muted);
+    border-radius:3px;padding:3px 9px;font-family:var(--font);font-size:.7rem;cursor:pointer;
+    transition:border-color .2s,color .2s;margin-right:4px;
+  }
+  .action-btn:hover { border-color:var(--accent);color:var(--accent); }
+  .action-btn.danger:hover { border-color:var(--danger);color:var(--danger); }
+  .action-btn.success-btn:hover { border-color:var(--success);color:var(--success); }
+
+  .empty-msg { text-align:center;color:var(--muted);font-size:.8rem;padding:32px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position:fixed;inset:0;background:rgba(0,0,0,.7);
+    display:none;align-items:center;justify-content:center;z-index:100;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:28px;width:360px;
+  }
+  .modal h3 { font-size:.9rem;margin-bottom:20px; }
+  .modal-btns { display:flex;gap:10px;margin-top:20px;justify-content:flex-end; }
+  .btn-cancel { background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:8px 16px;font-family:var(--font);font-size:.8rem;cursor:pointer; }
+  .btn-confirm { background:var(--accent);color:#fff;border:none;border-radius:5px;padding:8px 16px;font-family:var(--font);font-size:.8rem;cursor:pointer;font-weight:600; }
+  .btn-confirm.danger { background:var(--danger); }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="logo-hex"></div>
+  <div class="logo-text">EISA<span>X</span></div>
+  <span class="topbar-title">/ Admin / Users</span>
+  <div class="spacer"></div>
+  <span class="topbar-user" id="admin-name">—</span>
+  <button class="topbar-btn" onclick="logout()">Sign Out</button>
+  <button class="topbar-btn" onclick="location.href='/demo.html'" style="margin-left:4px;">← Platform</button>
+</div>
+
+<!-- Layout -->
+<div class="layout">
+
+  <!-- Create user -->
+  <div class="create-card">
+    <h3>CREATE USER</h3>
+    <div class="field">
+      <label>Full Name</label>
+      <input id="new-name" type="text" placeholder="Ahmed Eisa" />
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input id="new-email" type="email" placeholder="client@company.com" />
+    </div>
+    <div class="field">
+      <label>Role</label>
+      <select id="new-role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <button class="btn-create" id="create-btn" onclick="createUser()">Create Account</button>
+    <div class="err-msg" id="create-err"></div>
+
+    <!-- Result box after creation -->
+    <div class="create-result" id="create-result">
+      <div class="field-row">
+        <span style="color:var(--muted)">Name</span>
+        <span class="field-val" id="res-name"></span>
+      </div>
+      <div class="field-row">
+        <span style="color:var(--muted)">Email</span>
+        <span class="field-val" id="res-email"></span>
+      </div>
+      <div style="margin-top:8px;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;">Temp Password — click to copy</div>
+      <div class="pw-box" id="res-pw" onclick="copyPw()"></div>
+      <div class="copy-hint" id="copy-hint">Click password to copy</div>
+    </div>
+  </div>
+
+  <!-- Users table -->
+  <div class="table-card">
+    <div class="table-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h3>ALL USERS</h3>
+        <span class="count-badge" id="user-count">0</span>
+      </div>
+      <button class="refresh-btn" onclick="loadUsers()">↻ Refresh</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Last Login</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="users-tbody">
+        <tr><td colspan="7" class="empty-msg">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Confirm</h3>
+    <p id="modal-body" style="font-size:.8rem;color:var(--muted);"></p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" id="modal-confirm-btn" onclick="modalConfirm()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'https://ai.eisax.com';
+  let _token = null;
+  let _modalAction = null;
+
+  // ── Auth guard ────────────────────────────────────────────────────────────
+  (function init() {
+    _token = localStorage.getItem('eisax_token');
+    if (!_token) { location.replace('/login.html?next=/admin-users.html'); return; }
+
+    fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${_token}` } })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(user => {
+        if (user.role !== 'admin') { alert('Admin access required.'); location.replace('/demo.html'); return; }
+        document.getElementById('admin-name').textContent = user.name;
+        loadUsers();
+      })
+      .catch(() => { localStorage.clear(); location.replace('/login.html?next=/admin-users.html'); });
+  })();
+
+  // ── Load users ────────────────────────────────────────────────────────────
+  async function loadUsers() {
+    const tbody = document.getElementById('users-tbody');
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">Loading…</td></tr>';
+    try {
+      const res   = await fetch(`${API}/admin/users`, { headers: { Authorization: `Bearer ${_token}` } });
+      const users = await res.json();
+      document.getElementById('user-count').textContent = users.length;
+
+      if (!users.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">No users yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = users.map(u => `
+        <tr id="row-${u.id}">
+          <td style="color:var(--muted)">#${u.id}</td>
+          <td>${esc(u.name)}</td>
+          <td style="color:var(--muted)">${esc(u.email)}</td>
+          <td><span class="badge-role badge-${u.role}">${u.role.toUpperCase()}</span></td>
+          <td><span class="badge-status badge-${u.is_active ? 'active' : 'inactive'}">${u.is_active ? 'Active' : 'Disabled'}</span></td>
+          <td style="color:var(--muted);font-size:.75rem">${u.last_login ? u.last_login.substring(0,10) : '—'}</td>
+          <td>
+            <button class="action-btn success-btn" onclick="resetPw(${u.id}, '${esc(u.name)}')">Reset PW</button>
+            <button class="action-btn" onclick="toggleActive(${u.id}, ${u.is_active})">${u.is_active ? 'Disable' : 'Enable'}</button>
+            <button class="action-btn danger" onclick="confirmDelete(${u.id}, '${esc(u.name)}')">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch(e) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-msg" style="color:var(--danger)">Error loading users.</td></tr>';
+    }
+  }
+
+  // ── Create user ──────────────────────────────────────────────────────────
+  async function createUser() {
+    const name  = document.getElementById('new-name').value.trim();
+    const email = document.getElementById('new-email').value.trim();
+    const role  = document.getElementById('new-role').value;
+    const errEl = document.getElementById('create-err');
+    const btn   = document.getElementById('create-btn');
+    errEl.textContent = '';
+    document.getElementById('create-result').style.display = 'none';
+
+    if (!name || !email) { errEl.textContent = 'Name and email are required.'; return; }
+
+    btn.disabled = true; btn.textContent = 'Creating…';
+    try {
+      const res  = await fetch(`${API}/admin/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${_token}` },
+        body: JSON.stringify({ email, name, role }),
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.detail || 'Error creating user.'; return; }
+
+      document.getElementById('res-name').textContent  = data.name;
+      document.getElementById('res-email').textContent = data.email;
+      document.getElementById('res-pw').textContent    = data.temp_password;
+      document.getElementById('copy-hint').textContent = 'Click password to copy';
+      document.getElementById('create-result').style.display = 'block';
+
+      // Clear form
+      document.getElementById('new-name').value  = '';
+      document.getElementById('new-email').value = '';
+      document.getElementById('new-role').value  = 'user';
+
+      loadUsers();
+    } catch(e) {
+      errEl.textContent = 'Network error.';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Create Account';
+    }
+  }
+
+  function copyPw() {
+    const pw = document.getElementById('res-pw').textContent;
+    navigator.clipboard.writeText(pw).then(() => {
+      document.getElementById('copy-hint').textContent = '✓ Copied to clipboard!';
+      setTimeout(() => document.getElementById('copy-hint').textContent = 'Click password to copy', 2000);
+    });
+  }
+
+  // ── Toggle active ──────────────────────────────────────────────────────────
+  async function toggleActive(id, currentlyActive) {
+    const newState = currentlyActive ? 0 : 1;
+    await fetch(`${API}/admin/users/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${_token}` },
+      body: JSON.stringify({ is_active: newState }),
+    });
+    loadUsers();
+  }
+
+  // ── Reset password ─────────────────────────────────────────────────────────
+  async function resetPw(id, name) {
+    openModal(
+      `Reset password for ${name}?`,
+      'A new temporary password will be generated. The user must change it on next login.',
+      false,
+      async () => {
+        const res  = await fetch(`${API}/admin/users/${id}/reset-password`, {
+          method: 'POST', headers: { Authorization: `Bearer ${_token}` },
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById('res-name').textContent  = name;
+          document.getElementById('res-email').textContent = '(password reset)';
+          document.getElementById('res-pw').textContent    = data.temp_password;
+          document.getElementById('copy-hint').textContent = 'Click password to copy';
+          document.getElementById('create-result').style.display = 'block';
+          closeModal();
+          loadUsers();
+        }
+      }
+    );
+  }
+
+  // ── Delete ─────────────────────────────────────────────────────────────────
+  function confirmDelete(id, name) {
+    openModal(
+      `Delete user "${name}"?`,
+      'This action cannot be undone.',
+      true,
+      async () => {
+        await fetch(`${API}/admin/users/${id}`, {
+          method: 'DELETE', headers: { Authorization: `Bearer ${_token}` },
+        });
+        closeModal();
+        loadUsers();
+      }
+    );
+  }
+
+  // ── Modal helpers ──────────────────────────────────────────────────────────
+  function openModal(title, body, isDanger, onConfirm) {
+    document.getElementById('modal-title').textContent   = title;
+    document.getElementById('modal-body').textContent    = body;
+    const btn = document.getElementById('modal-confirm-btn');
+    btn.className = isDanger ? 'btn-confirm danger' : 'btn-confirm';
+    _modalAction = onConfirm;
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    _modalAction = null;
+  }
+
+  function modalConfirm() {
+    if (_modalAction) _modalAction();
+  }
+
+  function logout() {
+    localStorage.clear();
+    location.replace('/login.html');
+  }
+
+  function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>

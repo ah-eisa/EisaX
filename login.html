@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EisaX — Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0b0b0f;
+    --surface:   #111118;
+    --border:    #1e1e2e;
+    --text:      #e2e2f0;
+    --muted:     #6b6b8a;
+    --accent:    #6366f1;
+    --accent-h:  #818cf8;
+    --gold:      #c9a84c;
+    --success:   #10b981;
+    --danger:    #ef4444;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-ar:   'IBM Plex Sans Arabic', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px 36px;
+    position: relative;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .logo-hex {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  }
+
+  .logo-text { font-size: 1.35rem; font-weight: 600; letter-spacing: 0.04em; }
+  .logo-text span { color: var(--gold); }
+
+  h2 {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 28px;
+    letter-spacing: 0.02em;
+  }
+
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  input[type="email"],
+  input[type="password"],
+  input[type="text"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); }
+
+  .btn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 12px;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .btn:hover { background: var(--accent-h); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 0.8rem;
+    margin-top: 14px;
+    text-align: center;
+    min-height: 1.2em;
+  }
+
+  .footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* ── Change-password panel (hidden by default) ── */
+  #change-pw-panel { display: none; }
+
+  .badge {
+    display: inline-block;
+    background: rgba(201,168,76,0.15);
+    color: var(--gold);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 4px;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    margin-bottom: 16px;
+    letter-spacing: 0.06em;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <!-- ── Login panel ── -->
+  <div id="login-panel">
+    <div class="logo">
+      <div class="logo-hex"></div>
+      <div class="logo-text">EISA<span>X</span></div>
+    </div>
+    <h2>Sign in to your account</h2>
+
+    <div class="field">
+      <label>Email</label>
+      <input id="email" type="email" placeholder="you@company.com" autocomplete="email" />
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+
+    <button class="btn" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="error-msg" id="login-err"></div>
+  </div>
+
+  <!-- ── First-login: change password panel ── -->
+  <div id="change-pw-panel">
+    <div class="logo">
+      <div class="logo-hex"></div>
+      <div class="logo-text">EISA<span>X</span></div>
+    </div>
+    <span class="badge">FIRST LOGIN — SET YOUR PASSWORD</span>
+    <h2>Choose a new password to continue</h2>
+
+    <div class="field">
+      <label>Temporary Password</label>
+      <input id="old-pw" type="password" placeholder="Temp password from email" />
+    </div>
+    <div class="field">
+      <label>New Password (min 8 chars)</label>
+      <input id="new-pw" type="password" placeholder="New password" />
+    </div>
+    <div class="field">
+      <label>Confirm New Password</label>
+      <input id="confirm-pw" type="password" placeholder="Confirm new password" />
+    </div>
+
+    <button class="btn" id="changepw-btn" onclick="doChangePw()">Set Password &amp; Continue</button>
+    <div class="error-msg" id="changepw-err"></div>
+  </div>
+
+  <div class="footer">EisaX AI — Investment Intelligence Platform</div>
+</div>
+
+<script>
+  const API = 'https://ai.eisax.com';
+  let _tempToken = null; // JWT from first login (must_change=true)
+
+  // Redirect if already logged in
+  (function checkExisting() {
+    const tok = localStorage.getItem('eisax_token');
+    if (!tok) return;
+    fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${tok}` } })
+      .then(r => r.ok ? location.replace('/demo.html') : null)
+      .catch(() => null);
+  })();
+
+  async function doLogin() {
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl    = document.getElementById('login-err');
+    const btn      = document.getElementById('login-btn');
+    errEl.textContent = '';
+    if (!email || !password) { errEl.textContent = 'Enter email and password.'; return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
+    try {
+      const res  = await fetch(`${API}/auth/login`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.detail || 'Login failed.'; return; }
+
+      if (data.must_change) {
+        // Show change-password panel
+        _tempToken = data.token;
+        if (data.access_token) localStorage.setItem('eisax_access_token', data.access_token);
+        document.getElementById('login-panel').style.display    = 'none';
+        document.getElementById('change-pw-panel').style.display = 'block';
+        document.getElementById('old-pw').value = document.getElementById('password').value;
+      } else {
+        localStorage.setItem('eisax_token', data.token);
+        if (data.access_token) localStorage.setItem('eisax_access_token', data.access_token);
+        localStorage.setItem('eisax_name',  data.name);
+        localStorage.setItem('eisax_role',  data.role);
+        const dest = new URLSearchParams(location.search).get('next') || '/demo.html';
+        location.replace(dest);
+      }
+    } catch (e) {
+      errEl.textContent = 'Network error. Try again.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+    }
+  }
+
+  async function doChangePw() {
+    const oldPw   = document.getElementById('old-pw').value;
+    const newPw   = document.getElementById('new-pw').value;
+    const confirm = document.getElementById('confirm-pw').value;
+    const errEl   = document.getElementById('changepw-err');
+    const btn     = document.getElementById('changepw-btn');
+    errEl.textContent = '';
+
+    if (newPw.length < 8) { errEl.textContent = 'Min 8 characters.'; return; }
+    if (newPw !== confirm) { errEl.textContent = 'Passwords do not match.'; return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    try {
+      const res = await fetch(`${API}/auth/change-password`, {
+        method:  'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${_tempToken}`,
+        },
+        body: JSON.stringify({ old_password: oldPw, new_password: newPw }),
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.detail || 'Error changing password.'; return; }
+
+      localStorage.setItem('eisax_token', data.token);
+      const dest = new URLSearchParams(location.search).get('next') || '/demo.html';
+      location.replace(dest);
+    } catch (e) {
+      errEl.textContent = 'Network error. Try again.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Set Password & Continue';
+    }
+  }
+
+  // Allow Enter key
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('change-pw-panel').style.display === 'block') doChangePw();
+    else doLogin();
+  });
+</script>
+</body>
+</html>

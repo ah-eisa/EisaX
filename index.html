@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EisaX Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|cairo:400,500,600,700|tajawal:400,500,700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --accent: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: linear-gradient(-45deg, #e0eafc, #cfdef3, #e6e9f0, #eef1f5);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            background-attachment: fixed;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Cairo', 'Tajawal', sans-serif;
+        }
+
+        /* Custom Scrollbar - Mac Style */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 114, 128, 0.6);
+        }
+
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.4);
+        }
+
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.6);
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .dark body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 0;
+            min-width: 0;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.5);
+            border-top-right-radius: 24px;
+            border-bottom-right-radius: 24px;
+            box-shadow: none;
+            /* Shadow only when open or slightly visible */
+            overflow-y: auto;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+        }
+
+        .sidebar.open {
+            width: 280px;
+            min-width: 280px;
+            box-shadow: 10px 0 40px rgba(146, 143, 146, 0.08);
+            /* Soft elegant shadow */
+        }
+
+        .dark .sidebar {
+            background: rgba(17, 24, 39, 0.95);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            color: #f1f5f9;
+        }
+
+        .dark .sidebar h1,
+        .dark .sidebar h3,
+        .dark .sidebar p {
+            color: #e2e8f0 !important;
+            /* لون رمادي فاتح جداً ينور في الدارك مود */
+        }
+
+        /* عشان أيقونة الـ PDF والـ Trash يغيروا لونهم كمان */
+        .dark .sidebar .text-indigo-600,
+        .dark .sidebar .text-gray-600 {
+            color: #94a3b8 !important;
+        }
+
+        .dark .history-item {
+            color: #e5eef7;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                z-index: 40;
+                transform: translateX(-100%);
+                background: rgba(255, 255, 255, 0.95) !important;
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                height: 100vh;
+                transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+                width: 80vw;
+                box-shadow: 10px 0 30px rgba(48, 47, 47, 0.699);
+            }
+
+            .messages-container {
+                padding: 80px 15px 20px 15px !important;
+            }
+
+            .bot-message,
+            .user-message {
+                font-size: 14.5px !important;
+                line-height: 1.6;
+                max-width: 98% !important;
+            }
+
+            .bot-message table {
+                display: block;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                width: 100%;
+            }
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(9, 27, 68, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 39;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar-overlay.active {
+                display: block;
+                opacity: 1;
+            }
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            /* ميزة جديدة بتظبط الطول بالظبط على الموبايل */
+            overflow: hidden;
+            min-width: 0;
+            position: relative;
+        }
+
+        @media (max-width: 768px) {
+
+            /* إلغاء أي هوامش جانبية كبيرة في الموبايل */
+            .main-content {
+                width: 100%;
+            }
+
+            /* تظبيط العنوان عشان مياخدش مساحة كبيرة فوق */
+            header {
+                padding: 10px !important;
+                height: 60px;
+            }
+
+            .ml-16 {
+                margin-left: 45px !important;
+                /* تقريب اللوجو من زرار المنيو */
+            }
+
+            .premium-title {
+                font-size: 1.1rem !important;
+            }
+
+            /* منطقة الرسائل - أهم جزء */
+            .messages-container {
+                padding: 10px 8px 120px 8px !important;
+                /* مساحة تحت عشان الـ Input */
+            }
+
+            /* تظبيط حجم فقاعات الشات والتقارير */
+            .bot-message,
+            .user-message {
+                max-width: 98% !important;
+                font-size: 14.5px !important;
+            }
+        }
+
+        .menu-toggle {
+            position: fixed;
+            left: 20px;
+            top: 20px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            border-radius: 12px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 50;
+        }
+
+        .dark .menu-toggle {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .menu-toggle:hover {
+            transform: scale(1.05);
+        }
+
+        .menu-toggle i {
+            font-size: 20px;
+            color: #6366f1;
+        }
+
+        .dark .menu-toggle i {
+            color: #818cf8;
+        }
+
+        .message {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message {
+            color: #172439;
+            padding: 10px 0;
+            max-width: 80%;
+            margin-left: auto;
+            text-align: right;
+            line-height: 1.7;
+            font-weight: 500;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            background: transparent !important;
+            border-radius: 18px 18px 4px 18px;
+            box-shadow: ;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .user-message:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        .user-message.rtl {
+            direction: rtl;
+            font-family: 'Cairo', 'Noto Sans Arabic', sans-serif;
+            border-radius: 18px 18px 18px 4px;
+        }
+
+        .dark .user-message {
+            color: #ffffff;
+            border: none !important;
+        }
+
+        .bot-message,
+        .user-message {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            /* كلمة none غلط هنا، الصح هو 0 */
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+
+        .bot-message:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Streaming cursor animation */
+        .stream-cursor {
+            display: inline-block;
+            color: #6366f1;
+            font-weight: bold;
+            animation: blink 0.8s step-end infinite;
+            margin-left: 1px;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0; }
+        }
+        .bot-message.streaming {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .bot-message.rtl {
+            direction: rtl;
+            text-align: right;
+            font-family: 'Cairo', 'Noto Sans Arabic', sans-serif;
+            border-radius: 18px 18px 4px 18px;
+        }
+
+        .dark .bot-message {
+            color: #f1f5f9;
+            border: none;
+        }
+
+        .bot-message table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 0.9em;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .bot-message table thead tr {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            text-align: left;
+        }
+
+        .bot-message table th {
+            padding: 12px 16px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .bot-message table td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .bot-message table tbody tr:nth-child(even) {
+            background: rgba(99, 102, 241, 0.04);
+        }
+
+        .bot-message table tbody tr:hover {
+            background: rgba(99, 102, 241, 0.08);
+            transition: background 0.2s;
+        }
+
+        .dark .bot-message table thead tr {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        }
+
+        .dark .bot-message table td {
+            border-bottom: 1px solid #374151;
+            color: #e5e7eb;
+        }
+
+        .dark .bot-message table tbody tr:nth-child(even) {
+            background: rgba(139, 92, 246, 0.08);
+        }
+
+        .dark .bot-message table tbody tr:hover {
+            background: rgba(139, 92, 246, 0.15);
+        }
+
+        .bot-message h1,
+        .bot-message h2,
+        .bot-message h3 {
+            font-weight: 600;
+            margin: 16px 0 10px 0;
+        }
+
+        .bot-message ul,
+        .bot-message ol {
+            margin: 14px 0;
+            padding-left: 28px;
+        }
+
+        .bot-message.rtl ul,
+        .bot-message.rtl ol {
+            padding-left: 0;
+            padding-right: 28px;
+        }
+
+        .bot-message li {
+            margin: 10px 0;
+            line-height: 1.7;
+        }
+
+        .bot-message p {
+            margin: 14px 0;
+            line-height: 1.8;
+        }
+
+        .bot-message code {
+            background: transparent;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .bot-message pre {
+            background: transparent;
+            padding: 18px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        /* Light mode code block fix */
+        body:not(.dark) .bot-message pre {
+            background: #f6f8fa;
+            border: 1px solid #e1e4e8;
+        }
+
+        body:not(.dark) .bot-message pre code {
+            color: #24292e !important;
+        }
+
+        body:not(.dark) .bot-message code {
+            background: transparent;
+            color: #7c3aed;
+            font-weight: 600;
+        }
+
+        .dark .bot-message code {
+            background: transparent;
+            color: #a78bfa;
+            font-weight: 600;
+        }
+
+        .bot-message strong {
+            color: #6366f1;
+        }
+
+        .dark .bot-message strong {
+            color: #818cf8;
+        }
+
+        .bot-message h1,
+        .bot-message h2,
+        .bot-message h3 {
+            color: #4f46e5;
+        }
+
+        .dark .bot-message h1,
+        .dark .bot-message h2,
+        .dark .bot-message h3 {
+            color: #a78bfa;
+
+        }
+
+        .history-item {
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(99, 102, 241, 0.05);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item:hover {
+            background: rgba(99, 102, 241, 0.15);
+            transform: translateX(4px);
+        }
+
+        .history-delete {
+            opacity: 0;
+            transition: opacity 0.2s;
+            color: #ef4444;
+        }
+
+        .history-item:hover .history-delete {
+            opacity: 1;
+        }
+
+        .typing-dots span {
+            animation: bounce 1.2s infinite cubic-bezier(0.19, 1, 0.22, 1);
+            display: inline-block;
+            transform-origin: bottom;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.15s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0) scale(1);
+                opacity: 0.4;
+            }
+
+            30% {
+                transform: translateY(-6px) scale(1.1);
+                opacity: 1;
+            }
+        }
+
+        /* ده هينزل المحتوى تحت زرار القفل والفتح */
+        .sidebar>div {
+            padding-top: 100px !important;
+        }
+
+        .send-btn.sending {
+            background: linear-gradient(135deg, var(--success), var(--warning));
+            animation: glowPulse 2s infinite;
+        }
+
+        @keyframes glowPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+                opacity: 1;
+            }
+
+            50% {
+                box-shadow: 0 0 20px rgba(245, 158, 11, 0.6);
+                opacity: 0.8;
+            }
+        }
+
+        .gradient-btn {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .gradient-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.45);
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .messages-container {
+                padding: 70px 12px 12px 12px;
+            }
+        }
+
+        .input-area {
+            padding: 16px;
+            background: transparent;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .input-area {
+                padding: 8px 4px !important;
+                /* تقليل الهوامش الجانبية لأقصى درجة */
+                width: 100% !important;
+            }
+
+            .input-area>div {
+                width: 95% !important;
+                max-width: none !important;
+            }
+
+            /* الحاوية البيضاء الشفافة */
+            .input-area .max-w-4xl>div {
+                margin: 0 !important;
+                padding: 4px 6px !important;
+                /* ضغط المساحة الداخلية للأزرار */
+                gap: 4px !important;
+                /* تقليل المسافات بين الأزرار */
+                display: flex;
+                align-items: center;
+                border-radius: 15px !important;
+            }
+
+            /* تصغير حجم الأزرار عشان توفر مكان للـ Input */
+            .input-area button {
+                padding: 6px !important;
+                width: 32px !important;
+                height: 32px !important;
+                flex-shrink: 0;
+                /* بيمنع الأزرار إنها تتقبض أو تصغر زيادة */
+            }
+
+            /* الـ Input نفسه */
+            #messageInput {
+                padding: 6px 2px !important;
+                font-size: 14px !important;
+                flex: 1;
+                /* بيخليه ياخد كل المساحة المتبقية فقط */
+                min-width: 0;
+                /* أهم سطر عشان ميزقش الشاشة لبره */
+            }
+
+            /* إخفاء زرار الميكروفون لو الزحمة لسه موجودة (اختياري) */
+            #micBtn {
+                /* display: none; */
+                /* فك الكومنت لو لسه فيه بروز */
+            }
+        }
+
+
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* Premium Branding Styles */
+        .premium-title {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(to right,
+                    #6366f1 20%,
+                    #a855f7 40%,
+                    #ec4899 60%,
+                    #6366f1 80%);
+            background-size: 200% auto;
+            color: #000;
+            background-clip: text;
+            text-fill-color: transparent;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 4s linear infinite;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .premium-title:hover {
+            transform: scale(1.02);
+            filter: brightness(1.2);
+            cursor: default;
+        }
+
+        .premium-subtitle {
+            font-family: 'Outfit', sans-serif;
+            letter-spacing: 0.5px;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+
+        @keyframes shine {
+            to {
+                background-position: 200% center;
+            }
+        }
+
+        /* ── Export Action Bar ── */
+        .export-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .dark .export-bar { border-top-color: rgba(255,255,255,0.08); }
+        html:not(.dark) .export-bar { border-top-color: rgba(0,0,0,0.08); }
+        .export-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 13px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.05);
+            color: #cbd5e1;
+            transition: all 0.18s;
+            font-family: inherit;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        html:not(.dark) .export-btn {
+            border-color: rgba(0,0,0,0.1);
+            background: rgba(0,0,0,0.04);
+            color: #475569;
+        }
+        .export-btn:hover {
+            background: rgba(99,102,241,0.15);
+            border-color: #6366f1;
+            color: #818cf8;
+            transform: translateY(-1px);
+        }
+        .export-btn.dl-en {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #fff;
+            border-color: transparent;
+        }
+        .export-btn.dl-en:hover { opacity: 0.88; color: #fff; transform: translateY(-1px); }
+        .export-btn.dl-ar {
+            background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+            color: #fff;
+            border-color: transparent;
+            direction: rtl;
+        }
+        .export-btn.dl-ar:hover { opacity: 0.88; color: #fff; transform: translateY(-1px); }
+        .export-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <button id="menuToggle" class="menu-toggle">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <button id="darkModeToggle"
+        class="fixed top-4 right-4 z-50 p-3 rounded-full bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition">
+        <i class="fas fa-moon dark:hidden text-gray-700"></i>
+        <i class="fas fa-sun hidden dark:inline text-yellow-400"></i>
+    </button>
+
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <div class="app-container">
+        <aside id="sidebar" class="sidebar">
+            <div class="p-6">
+                <button id="newChatBtn"
+                    class="w-full mb-4 px-4 py-3 text-white rounded-xl gradient-btn shadow-lg text-sm">
+                    <i class="fas fa-plus mr-2"></i> New Chat
+                </button>
+
+                <h3 class="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-3">Recent Chats</h3>
+                <div id="historyList" class="space-y-2 mb-4"></div>
+
+                <button id="clearAllBtn"
+                    class="w-full px-4 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition text-sm">
+                    <i class="fas fa-trash mr-2"></i> Clear All
+                </button>
+
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="pt-6 px-6 flex items-center justify-between">
+                <div class="flex items-center gap-12">
+                    <div class="ml-16">
+                        <h1 class="text-2xl font-bold premium-title">
+                            EisaX Agent
+                        </h1>
+                        <p class="text-xs text-gray-600 dark:text-gray-200 dark:opacity-100 mt-0.5 premium-subtitle">
+                            AI Assistant by Ahmed Eisa
+                        </p>
+                    </div>
+                </div>
+            </header>
+            <div class="messages-container" id="messagesContainer">
+                <div id="messages" class="max-w-4xl mx-auto space-y-6"></div>
+            </div>
+
+            <div id="typingIndicator" class="hidden px-6 pb-2">
+                <div class="max-w-4xl mx-auto">
+                    <div
+                        class="inline-flex items-center space-x-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur px-4 py-3 rounded-2xl shadow">
+                        <span class="text-sm text-gray-600 dark:text-gray-400">EisaX is thinking</span>
+                        <div class="typing-dots flex space-x-1">
+                            <span class="w-2 h-2 bg-indigo-500 rounded-full"></span>
+                            <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
+                            <span class="w-2 h-2 bg-pink-500 rounded-full"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="mx-auto" style="width: 70%; max-width: 900px; transition: width 0.3s;">
+                    <div id="attachedFiles" class="hidden mb-3 flex flex-wrap gap-2"></div>
+
+                    <div
+                        class="flex items-center space-x-2 bg-white/95 dark:bg-gray-800/95 backdrop-blur rounded-2xl shadow-xl p-2 items-end">
+                        <input type="file" id="fileInput" multiple class="hidden">
+
+                        <button id="fileBtn" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">
+                            <i class="fas fa-paperclip text-indigo-600 dark:text-indigo-400"></i>
+                        </button>
+                        <button onclick="document.getElementById('portfolioFile').click()"
+                            title="Upload Portfolio CSV/Excel"
+                            class="p-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
+                            <i class="fas fa-chart-pie text-indigo-600 dark:text-indigo-400"></i>
+                        </button>
+                        <input type="file" id="portfolioFile" accept=".csv,.xlsx,.xls" style="display:none"
+                            onchange="uploadPortfolio(this)">
+                            <button id="langToggle" onclick="toggleMicLang()"
+                                class="text-xs font-bold px-2 py-1 rounded-lg border border-pink-400 text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-900/20 transition"
+                                title="Switch mic language">AR</button>
+                            <button id="micBtn"
+                                class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">
+                                <i class="fas fa-microphone text-pink-600 dark:text-pink-400"></i>
+                            </button>
+
+                            <textarea id="messageInput" placeholder="Type your message..." rows="2"
+                                class="flex-1 px-3 py-2 bg-transparent border-none focus:outline-none text-gray-800 dark:text-gray-200 text-sm resize-none overflow-y-auto"
+                                style="min-height: 52px; max-height: 50vh; padding-top: 10px; line-height: 1.5;"></textarea>
+
+
+                            <button id="sendBtn"
+                                class="send-btn px-4 py-2 text-white rounded-xl gradient-btn shadow-lg">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                    </div>
+                    <p
+                        class="text-[10px] text-center text-gray-500 dark:text-gray-200 dark:font-normal mt-2 font-light">
+                        EisaX AI is an AI and can make mistakes. Please double-check responses.
+                    </p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const renderer = new marked.Renderer();
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            tables: true,
+            renderer: renderer
+        });
+        marked.use({
+            extensions: [],
+            hooks: {
+                preprocess(src) { return src; },
+                postprocess(html) { return html; }
+            }
+        });
+        // Syntax highlighting
+        marked.use({
+            renderer: {
+                code(code, lang) {
+                    if (lang && hljs.getLanguage(lang)) {
+                        return `<pre><code class="hljs language-${lang}">${hljs.highlight(code, { language: lang }).value}</code></pre>`;
+                    }
+                    return `<pre><code class="hljs">${hljs.highlightAuto(code).value}</code></pre>`;
+                }
+            }
+        });
+        function isArabic(text) {
+            const arabicChars = (text.match(/[\u0600-\u06FF]/g) || []).length;
+            const totalChars = (text.match(/\S/g) || []).length;
+            return totalChars > 0 && (arabicChars / totalChars) > 0.3;
+        }
+
+        let sessions = JSON.parse(localStorage.getItem('chatSessions') || '[]');
+        let currentSessionId = null;
+        let uploadedFiles = [];
+        let isProcessing = false;
+
+        function getApiKey() {
+            let token = '';
+            try {
+                token = localStorage.getItem('eisax_access_token') || '';
+            } catch (_e) {
+                token = '';
+            }
+            return token;
+        }
+
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const html = document.documentElement;
+
+        if (localStorage.getItem('darkMode') === 'true') {
+            html.classList.add('dark');
+        }
+
+        darkModeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            localStorage.setItem('darkMode', html.classList.contains('dark'));
+        });
+
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+        });
+
+        overlay.addEventListener('click', () => {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('active');
+        });
+
+        function saveSession() {
+            if (!currentSessionId) return;
+
+            const messages = Array.from(document.getElementById('messages').children).map(el => {
+                const isUser = el.querySelector('.user-message') !== null;
+                const text = isUser ? el.querySelector('.user-message').textContent : el.querySelector('.bot-message').textContent;
+                return { role: isUser ? 'user' : 'assistant', content: text };
+            });
+
+            const existingIndex = sessions.findIndex(s => s.id === currentSessionId);
+            const session = {
+                id: currentSessionId,
+                title: messages[0]?.content.slice(0, 30) + '...' || 'New Chat',
+                messages: messages,
+                timestamp: Date.now()
+            };
+
+            if (existingIndex >= 0) {
+                sessions[existingIndex] = session;
+            } else {
+                sessions.unshift(session);
+            }
+
+            sessions = sessions.slice(0, 20);
+            localStorage.setItem('chatSessions', JSON.stringify(sessions));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+
+            sessions.forEach((session, index) => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <div class="flex-1 text-xs text-gray-700 dark:text-gray-300 truncate">
+                        ${session.title}
+                    </div>
+                    <button class="history-delete ml-2 p-1" data-index="${index}">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                `;
+
+                item.addEventListener('click', (e) => {
+                    if (e.target.closest('.history-delete')) {
+                        sessions.splice(index, 1);
+                        localStorage.setItem('chatSessions', JSON.stringify(sessions));
+                        renderHistory();
+                    } else {
+                        loadSession(session);
+                        sidebar.classList.remove('open');
+                        overlay.classList.remove('active');
+                    }
+                });
+
+                historyList.appendChild(item);
+            });
+        }
+
+        function loadSession(session) {
+            currentSessionId = session.id;
+            document.getElementById('messages').innerHTML = '';
+            session.messages.forEach(msg => {
+                addMessage(msg.content, msg.role === 'user');
+            });
+        }
+
+        document.getElementById('newChatBtn').addEventListener('click', () => {
+            currentSessionId = 'session_' + Date.now();
+            document.getElementById('messages').innerHTML = '';
+            addMessage("Hello! 👋 I'm **EisaX**, your AI financial assistant. How can I help you today?", false);
+            sidebar.classList.remove('open');
+            overlay.classList.remove('active');
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            if (confirm('Clear all chat history?')) {
+                sessions = [];
+                localStorage.setItem('chatSessions', JSON.stringify(sessions));
+                renderHistory();
+            }
+        });
+
+        let ttsAudio = null;
+        function playTTS(text, btn) {
+            if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; }
+            const lang = isArabic(text) ? 'ar' : 'en';
+            const clean = text.replace(/\*\*?([^*]+)\*\*?/g, "$1").replace(/[_~`#>]/g, "").replace(/\n+/g, " ").trim();
+            if (!clean) return;
+            if (btn) { btn.innerHTML = '<i class="fas fa-spinner fa-spin text-sm"></i>'; btn.disabled = true; }
+            fetch('/v1/tts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-API-Key': getApiKey() },
+                body: JSON.stringify({ text: clean, language: lang })
+            })
+            .then(r => { if (!r.ok) throw new Error('TTS failed'); return r.blob(); })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                ttsAudio = new Audio(url);
+                if (btn) { btn.innerHTML = '<i class="fas fa-volume-up text-sm"></i>'; btn.disabled = false; }
+                ttsAudio.onended = () => { URL.revokeObjectURL(url); ttsAudio = null; if (btn) btn.innerHTML = '<i class="fas fa-volume-up text-sm"></i>'; };
+                ttsAudio.play();
+            })
+            .catch(() => { if (btn) { btn.innerHTML = '<i class="fas fa-volume-up text-sm"></i>'; btn.disabled = false; } });
+        }
+
+        function addMessage(text, isUser) {
+            const messagesDiv = document.getElementById('messages');
+            const wrapper = document.createElement('div');
+            const isRTL = isArabic(text);
+            wrapper.className = `message flex ${isUser ? 'justify-end' : 'flex-col justify-start items-start'}`;
+            if (isUser) {
+                const bubble = document.createElement('div');
+                bubble.className = 'user-message' + (isRTL ? ' rtl' : '');
+                bubble.textContent = text;
+                wrapper.appendChild(bubble);
+            } else {
+                const bubble = document.createElement('div');
+                bubble.className = 'bot-message' + (isRTL ? ' rtl' : '');
+                // Store original markdown for Arabic PDF translation (preserves tables/headers)
+                bubble.dataset.markdown = String(text || '');
+                try {
+                    bubble.innerHTML = marked.parse(String(text || ""));
+                } catch (e) {
+                    bubble.innerHTML = String(text || "").replace(/\n/g, "<br>");
+                }
+                const tickerMatch = text.match(/EisaX Intelligence Report: ([A-Z0-9.]{2,15})/);
+                if (tickerMatch) setTimeout(() => {
+                    const divs = bubble.querySelectorAll('.eisax-chart, [data-ticker]');
+                    divs.forEach(div => {
+                        const tk = div.getAttribute('data-ticker') || tickerMatch[1];
+                        const canvas = document.createElement('canvas');
+                        canvas.style.cssText = 'max-width:100%;margin:8px 0;border-radius:12px;';
+                        canvas.height = 100;
+                        div.replaceWith(canvas);
+                        fetch('/v1/chart-data?ticker=' + tk, { headers: { 'X-API-Key': getApiKey() } })
+                            .then(r => r.json())
+                            .then(data => {
+                                if (!data.dates) return;
+                                const dark = document.documentElement.classList.contains('dark');
+                                const gc = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+                                const tc = dark ? '#94a3b8' : '#64748b';
+                                new Chart(canvas, {
+                                    type: 'line',
+                                    data: { labels: data.dates, datasets: [{ data: data.prices, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.08)', borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4 }] },
+                                    options: { responsive: true, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '$' + c.parsed.y.toFixed(2) } } }, scales: { x: { ticks: { maxTicksLimit: 6, color: tc }, grid: { color: gc } }, y: { ticks: { color: tc, callback: v => '$' + v.toFixed(0) }, grid: { color: gc } } } }
+                                });
+                            }).catch(() => { });
+                    });
+                }, 300);
+
+                // Action buttons - Minimalist style below text
+                const actions = document.createElement('div');
+                actions.className = 'flex gap-4 mt-1 opacity-100 hover:opacity-100 transition-opacity';
+                actions.innerHTML = `
+                    <button onclick="copyMsg(this)" data-text="${text.replace(/"/g, '&quot;')}"
+                        title="Copy"
+                        class="p-1 text-gray-500 hover:text-indigo-600 dark:text-white dark:hover:text-gray-300 transition-all">
+                        <i class="far fa-copy text-sm"></i>
+                    </button>
+                    <button onclick="retryMsg(this)"
+                        title="Retry"
+                        class="p-1 text-gray-500 hover:text-purple-600 dark:text-white dark:hover:text-purple-300 transition-all">
+                        <i class="fas fa-redo text-sm"></i>
+                    </button>
+                    <button onclick="playTTS(this.dataset.text, this)" data-text="${text.replace(/"/g, '&quot;')}"
+                        title="Listen"
+                        class="p-1 text-gray-500 hover:text-pink-600 dark:text-white dark:hover:text-pink-300 transition-all">
+                        <i class="fas fa-volume-up text-sm"></i>
+                    </button>
+                    `;
+
+                // Export bar — shown for analysis reports
+                if (isAnalysisReport(text)) {
+                    const exportBar = document.createElement('div');
+                    exportBar.className = 'export-bar';
+                    exportBar.innerHTML = `
+                        <button class="export-btn dl-en" onclick="exportPDF('en', this)">📄 Download Report</button>
+                        <button class="export-btn dl-ar" onclick="exportPDF('ar', this)">📄 تقرير عربي</button>
+                        <button class="export-btn" onclick="shareReport(this)">📤 Share</button>
+                        <button class="export-btn" onclick="printCurrentReport()">🖨️ Print</button>
+                    `;
+                    bubble.appendChild(exportBar);
+                }
+
+                wrapper.appendChild(bubble);
+                wrapper.appendChild(actions);
+            }
+            messagesDiv.appendChild(wrapper);
+            document.getElementById('messagesContainer').scrollTop = document.getElementById('messagesContainer').scrollHeight;
+        }
+
+        function renderChart(bubble, ticker) {
+            fetch('/v1/chart-data?ticker=' + ticker, { headers: { 'X-API-Key': getApiKey() } })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.dates) return;
+                    // Find chart section in innerHTML
+                    const html = bubble.innerHTML;
+                    const chartIdx = html.indexOf('Price Chart');
+                    if (chartIdx === -1) return;
+                    // Create replacement canvas
+                    const canvas = document.createElement('canvas');
+                    canvas.style.cssText = 'max-width:100%;margin:16px 0;border-radius:12px;background:transparent';
+                    canvas.height = 100;
+                    // Find the ``` block and replace it
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = html;
+                    // Find all text nodes and elements containing ascii chart
+                    const allEls = tempDiv.querySelectorAll('*');
+                    let replaced = false;
+                    allEls.forEach(el => {
+                        if (!replaced && el.innerHTML && el.innerHTML.includes('days ago')) {
+                            el.replaceWith(canvas);
+                            replaced = true;
+                        }
+                    });
+                    if (replaced) {
+                        bubble.innerHTML = tempDiv.innerHTML;
+                        // Re-find canvas and render
+                        const newCanvas = bubble.querySelector('canvas');
+                        if (newCanvas) {
+                            const dark = document.documentElement.classList.contains('dark');
+                            const gc = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+                            const tc = dark ? '#94a3b8' : '#64748b';
+                            new Chart(newCanvas, {
+                                type: 'line',
+                                data: {
+                                    labels: data.dates,
+                                    datasets: [{
+                                        data: data.prices,
+                                        borderColor: '#6366f1',
+                                        backgroundColor: 'rgba(99,102,241,0.08)',
+                                        borderWidth: 2,
+                                        pointRadius: 0,
+                                        fill: true,
+                                        tension: 0.4
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '$' + c.parsed.y.toFixed(2) } } },
+                                    scales: {
+                                        x: { ticks: { maxTicksLimit: 6, color: tc }, grid: { color: gc } },
+                                        y: { ticks: { color: tc, callback: v => '$' + v.toFixed(0) }, grid: { color: gc } }
+                                    }
+                                }
+                            });
+                        }
+                    }
+                }).catch(() => { });
+        }
+
+        function uploadPortfolio(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('user_id', localStorage.getItem('eisax_user_id') || 'admin');
+
+            addMessage('📊 Uploading portfolio: ' + file.name + '...', true);
+
+            fetch('/v1/upload-portfolio', {
+                method: 'POST',
+                headers: { 'X-API-Key': getApiKey() },
+                body: formData
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error) {
+                        addMessage('❌ Upload failed: ' + data.error, false);
+                    } else {
+                        const tickers = data.tickers.join(', ');
+                        addMessage('✅ Portfolio uploaded: **' + tickers + '**\n\n' + data.analysis, false);
+                    }
+                })
+                .catch(e => addMessage('❌ Upload error: ' + e.message, false));
+
+            input.value = '';
+        }
+
+        // ── Export / Share helpers ────────────────────────────────────────
+        function isAnalysisReport(text) {
+            if (!text || text.length < 300) return false;
+            // Any substantive bot reply gets export bar (300+ chars)
+            // Exclude pure greetings / short conversational replies
+            const greetings = ['مرحبا', 'أهلا', 'hello', 'hi there', 'how can i help', 'كيف أساعدك'];
+            const isGreeting = greetings.some(g => text.toLowerCase().startsWith(g.toLowerCase()))
+                               && text.length < 600;
+            if (isGreeting) return false;
+            return true;
+        }
+
+        function getConversationMessages() {
+            const msgs = [];
+            document.querySelectorAll('.message').forEach(el => {
+                const isUser = el.querySelector('.user-message');
+                const bubble = el.querySelector('.user-message, .bot-message');
+                if (!bubble) return;
+                // exclude export bar text from content
+                const clone = bubble.cloneNode(true);
+                const bar = clone.querySelector('.export-bar');
+                if (bar) bar.remove();
+                const role = isUser ? 'user' : 'assistant';
+                msgs.push({ role, content: clone.innerText || clone.textContent || '' });
+            });
+            return msgs;
+        }
+
+        async function exportPDF(lang, btnEl) {
+            if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Generating…'; }
+            const resetBtn = () => {
+                if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = lang === 'ar' ? '📄 تقرير عربي' : '📄 Download Report'; }
+            };
+            try {
+                // ── Find ONLY the specific bubble this button belongs to ──────────
+                // This prevents duplicating content and including the welcome message.
+                const thisBubble = btnEl ? btnEl.closest('.bot-message') : null;
+                const ts = new Date().toISOString().replace(/[-:.TZ]/g,'').substring(0,15);
+                const fname = (lang === 'ar' ? 'EisaX_AR_' : 'EisaX_') + ts + '.pdf';
+
+                // ── Arabic PDF: extract charts → translate → marked.parse → full HTML ──
+                if (lang === 'ar') {
+                    if (btnEl) btnEl.textContent = '⏳ جاري الترجمة…';
+
+                    // 1. Extract chart canvases — only meaningful ones, max 4
+                    const chartImgs = [];
+                    if (thisBubble) {
+                        const seenSizes = new Set();
+                        thisBubble.querySelectorAll('canvas').forEach(c => {
+                            if (chartImgs.length >= 4) return;        // max 4 charts
+                            try {
+                                // Skip tiny canvases (< 80px likely internal Chart.js elements)
+                                if ((c.width || 0) < 80 || (c.height || 0) < 40) return;
+                                const url = c.toDataURL('image/png');
+                                // Skip near-blank images (< 15KB base64 = mostly empty canvas)
+                                if (!url || url.length < 15000) return;
+                                // Deduplicate by size
+                                const sizeKey = `${c.width}x${c.height}`;
+                                if (seenSizes.has(sizeKey)) return;
+                                seenSizes.add(sizeKey);
+                                chartImgs.push(url);
+                            } catch(e) {}
+                        });
+                    }
+
+                    // 2. Get source text — prefer stored markdown (full structure) over innerText
+                    // data-markdown preserves tables, headers, bold, lists exactly as the AI wrote them
+                    const storedMd = thisBubble ? (thisBubble.dataset.markdown || '') : '';
+                    const barEl    = thisBubble ? thisBubble.querySelector('.export-bar') : null;
+                    const barText  = barEl ? (barEl.innerText || '') : '';
+                    const fallbackText = thisBubble
+                        ? ((thisBubble.innerText || '').replace(barText, '').trim()) : '';
+                    // Use full markdown if available (much richer than innerText)
+                    const rawText = storedMd || fallbackText;
+
+                    // 3. Translate to Arabic via API (sends full markdown with all tables/sections)
+                    // Split long reports into chunks of 6000 chars to avoid token limits
+                    let arContent = '';
+                    const CHUNK = 6000;
+                    const chunks = [];
+                    for (let i = 0; i < rawText.length; i += CHUNK) chunks.push(rawText.slice(i, i + CHUNK));
+                    if (btnEl) btnEl.textContent = `⏳ ترجمة (0/${chunks.length})…`;
+                    let trOK = false;
+                    try {
+                        const translated = [];
+                        for (let ci = 0; ci < chunks.length; ci++) {
+                            if (btnEl) btnEl.textContent = `⏳ ترجمة (${ci+1}/${chunks.length})…`;
+                            const trRes = await fetch('/v1/translate-ar', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'X-API-Key': getApiKey() },
+                                body: JSON.stringify({ text: chunks[ci] })
+                            });
+                            const trData = await trRes.json();
+                            if (trData.success && trData.text && typeof trData.text === 'string') {
+                                translated.push(trData.text);
+                                trOK = true;
+                            } else {
+                                console.warn('[EisaX] chunk', ci, 'failed:', trData.error);
+                                translated.push(chunks[ci]); // keep original for this chunk
+                            }
+                        }
+                        arContent = translated.join('\n\n');
+                    } catch(fe) {
+                        console.error('[EisaX] translate-ar failed:', fe);
+                        arContent = rawText; // fallback to English
+                    }
+                    if (!trOK) arContent = rawText;
+                    if (btnEl) btnEl.textContent = '⏳ جاري إنشاء الـ PDF…';
+
+                    // 4. Parse Arabic markdown → HTML
+                    // Always coerce to string — marked v5+ can return Promise; await handles both
+                    const _safeContent = typeof arContent === 'string' ? arContent : String(arContent || rawText || '');
+                    let arHtml = '';
+                    try {
+                        if (typeof marked !== 'undefined' && marked.parse) {
+                            arHtml = String(await Promise.resolve(marked.parse(_safeContent)));
+                        } else {
+                            arHtml = _safeContent.replace(/\n{2,}/g,'</p><p>').replace(/\n/g,'<br>');
+                        }
+                    } catch(me) {
+                        console.warn('[EisaX] marked.parse failed:', me);
+                        arHtml = _safeContent.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+                    }
+
+                    // 5. Build charts section (RTL layout, charts on right side)
+                    const chartsBlock = chartImgs.length ? `
+<div class="charts-section">
+  <h2>📊 الرسوم البيانية</h2>
+  ${chartImgs.map(src => `<div class="chart-wrap"><img src="${src}" alt="رسم بياني"></div>`).join('')}
+</div>` : '';
+
+                    const arFullHtml = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=cairo:400,500,600,700,800|tajawal:400,500,700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Cairo','Tajawal',sans-serif;font-size:10.5pt;color:#0f172a;direction:rtl;background:#fff;line-height:1.85;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  /* ── Bloomberg-style Header ── */
+  .hdr{background:#0a0e21;padding:0;margin-bottom:0;position:relative;overflow:hidden}
+  .hdr-top{background:linear-gradient(90deg,#0a0e21 0%,#111827 100%);padding:18px 28px 14px;border-bottom:3px solid #f5c842}
+  .hdr-brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .hdr-logo{color:#f5c842;font-size:18pt;font-weight:800;letter-spacing:1px}
+  .hdr-logo span{color:#fff;font-weight:400;font-size:11pt;margin-right:10px}
+  .hdr-tag{background:rgba(245,200,66,.12);border:1px solid rgba(245,200,66,.35);color:#f5c842;font-size:8pt;padding:3px 10px;border-radius:3px;letter-spacing:.8px;font-weight:600}
+  .hdr-title-row{display:flex;align-items:flex-end;justify-content:space-between}
+  .hdr-ticker{color:#fff;font-size:24pt;font-weight:800;line-height:1}
+  .hdr-meta{text-align:left;color:#94a3b8;font-size:8.5pt;line-height:1.6}
+  .hdr-meta strong{color:#e2e8f0}
+  .hdr-strip{background:#111827;padding:10px 28px;display:flex;gap:24px;border-top:1px solid #1e2a3a}
+  .strip-item{color:#64748b;font-size:8.5pt}.strip-item strong{color:#f5c842;font-size:9.5pt}
+
+  /* ── Body ── */
+  .body{padding:20px 28px 10px}
+  .memo-box{background:#f8fafc;border:1px solid #e2e8f0;border-right:4px solid #0a0e21;border-radius:0 6px 6px 0;padding:12px 16px;margin-bottom:18px;font-size:9.5pt}
+  .memo-box .memo-row{display:flex;gap:8px;margin:2px 0}
+  .memo-box .memo-lbl{color:#64748b;min-width:60px}
+  .memo-box .memo-val{color:#0f172a;font-weight:600}
+
+  /* ── Section Headers ── */
+  h1{color:#0a0e21;font-size:13pt;font-weight:800;border-bottom:2px solid #0a0e21;padding-bottom:6px;margin:22px 0 12px}
+  h2{color:#0a0e21;font-size:11.5pt;font-weight:700;margin:18px 0 10px;padding-right:12px;border-right:4px solid #f5c842}
+  h3{color:#1e3a8a;font-size:10.5pt;font-weight:700;margin:14px 0 8px;padding-right:10px;border-right:3px solid #3b82f6}
+  h4{color:#475569;font-size:10pt;font-weight:600;margin:10px 0 6px}
+
+  /* ── Tables — Bloomberg style ── */
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:9pt;page-break-inside:avoid}
+  thead tr{background:#0a0e21}
+  th{color:#f5c842;padding:9px 12px;text-align:right;font-weight:700;font-size:8.5pt;letter-spacing:.3px;border:none}
+  td{padding:7px 12px;border-bottom:1px solid #f1f5f9;text-align:right;color:#1e293b}
+  tbody tr:nth-child(even) td{background:#f8fafc}
+  tbody tr:hover td{background:#eff6ff}
+  tbody tr:last-child td{border-bottom:2px solid #0a0e21}
+
+  /* ── Score bars ── */
+  code{font-family:'Cairo',monospace;background:transparent;font-size:9.5pt;padding:0}
+  .score-green{color:#16a34a;font-weight:700}
+  .score-yellow{color:#d97706;font-weight:700}
+  .score-red{color:#dc2626;font-weight:700}
+
+  /* ── Text ── */
+  p{margin:7px 0;line-height:1.85;font-size:10pt}
+  strong,b{color:#0a0e21;font-weight:700}
+  em{color:#475569;font-style:italic}
+  ul,ol{padding-right:22px;padding-left:0;margin:8px 0}
+  li{margin:4px 0;line-height:1.75;font-size:10pt}
+  blockquote{background:#fefce8;border-right:4px solid #f5c842;margin:10px 0;padding:10px 14px;border-radius:0 6px 6px 0;color:#78350f;font-size:9.5pt}
+  blockquote p{margin:0}
+  hr{border:none;border-top:1px solid #e2e8f0;margin:16px 0}
+
+  /* ── Fact-check section ── */
+  .factcheck{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:12px 16px;margin:12px 0}
+  .factcheck h3{border-right:3px solid #16a34a;color:#15803d}
+
+  /* ── News section ── */
+  .news-section{background:#fafafa;border:1px solid #e2e8f0;border-radius:6px;padding:12px 16px;margin:12px 0}
+
+  /* ── Scorecard highlight ── */
+  .scorecard-box{background:#0a0e21;color:#fff;border-radius:8px;padding:16px 20px;margin:16px 0}
+  .scorecard-box h2{color:#f5c842;border-right:4px solid #f5c842}
+  .scorecard-box td,.scorecard-box th{color:#e2e8f0}
+  .scorecard-box thead tr{background:#111827}
+  .scorecard-box th{color:#f5c842}
+  .scorecard-box tbody tr:nth-child(even) td{background:#111827}
+  .scorecard-box tbody tr:last-child td{border-bottom:2px solid #f5c842}
+
+  /* ── Charts ── */
+  .charts-section{margin:20px 0;padding:14px 0;border-top:1px solid #e2e8f0}
+  .chart-wrap{margin:12px 0;text-align:center}
+  .chart-wrap img{max-width:100%;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.10)}
+
+  /* ── Footer ── */
+  .footer{margin-top:28px;background:#f8fafc;border-top:3px solid #0a0e21;padding:12px 28px;display:flex;justify-content:space-between;align-items:center}
+  .footer-left{color:#64748b;font-size:8pt;line-height:1.6}
+  .footer-right{color:#94a3b8;font-size:7.5pt;text-align:left}
+  .footer-brand{color:#0a0e21;font-weight:800;font-size:9pt}
+
+  /* ── Page breaks ── */
+  @media print{
+    .hdr,.scorecard-box{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h2,h3{page-break-after:avoid}
+    table,blockquote{page-break-inside:avoid}
+    .footer{position:fixed;bottom:0;left:0;right:0}
+  }
+</style>
+</head>
+<body>
+<!-- ══ BLOOMBERG HEADER ══ -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="hdr-brand">
+      <div><span class="hdr-logo">EisaX <span>Intelligence</span></span></div>
+      <div class="hdr-tag">تقرير ذكاء الاستثمار | FOR PROFESSIONAL INVESTORS</div>
+    </div>
+    <div class="hdr-title-row">
+      <div class="hdr-ticker">${arContent.match(/:\s*([A-Z0-9.]+)\n/)?.[1] || 'EQUITY REPORT'}</div>
+      <div class="hdr-meta">
+        <strong>تاريخ التقرير:</strong> ${new Date().toLocaleDateString('ar-AE',{year:'numeric',month:'long',day:'numeric'})}<br>
+        <strong>المصدر:</strong> EisaX AI · TradingView Live Cache<br>
+        <strong>الترددد:</strong> تقرير فوري
+      </div>
+    </div>
+  </div>
+  <div class="hdr-strip">
+    <div class="strip-item">منصة <strong>EisaX</strong></div>
+    <div class="strip-item">المنطقة: <strong>الخليج العربي / GCC</strong></div>
+    <div class="strip-item">النوع: <strong>تحليل أسهم مؤسسي</strong></div>
+    <div class="strip-item">التصنيف: <strong>سري — للمستثمرين المحترفين فقط</strong></div>
+  </div>
+</div>
+<!-- ══ BODY ══ -->
+<div class="body">
+${arHtml}
+${chartsBlock}
+</div>
+<!-- ══ FOOTER ══ -->
+<div class="footer">
+  <div class="footer-left">
+    <div class="footer-brand">EisaX Intelligence Platform</div>
+    أُعدّ هذا التقرير بواسطة الذكاء الاصطناعي · للأغراض المعلوماتية فقط · لا يُعدّ نصيحة استثمارية قانونية
+  </div>
+  <div class="footer-right">
+    www.eisax.com<br>
+    © ${new Date().getFullYear()} EisaX · All Rights Reserved
+  </div>
+</div>
+</body>
+</html>`;
+
+                    const res = await fetch('/v1/export/html-pdf', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-API-Key': getApiKey() },
+                        body: JSON.stringify({ html: arFullHtml, filename: fname })
+                    });
+                    const data = await res.json();
+                    const dlFile = data.filename || fname;
+                    if (!dlFile) throw new Error(data.detail || 'Export failed');
+                    const a = document.createElement('a');
+                    a.href = '/v1/download/' + dlFile; a.download = dlFile; a.target = '_blank';
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    resetBtn();
+                    return;
+                }
+
+                // ── English PDF: DOM clone with canvas → PNG ─────────────────────
+                const bubblesToExport = thisBubble ? [thisBubble]
+                    : [...document.querySelectorAll('.bot-message')].filter(b => isAnalysisReport(b.innerText));
+
+                let bodyHtml = '';
+                bubblesToExport.forEach(b => {
+                    const clone = b.cloneNode(true);
+                    const canvases = b.querySelectorAll('canvas');
+                    const cloneCanvases = clone.querySelectorAll('canvas');
+                    let chartCount = 0;
+                    canvases.forEach((c, i) => {
+                        try {
+                            // Skip tiny/internal canvases, max 4 real charts
+                            if ((c.width || 0) < 80 || (c.height || 0) < 40) return;
+                            if (chartCount >= 4) { if (cloneCanvases[i]) cloneCanvases[i].remove(); return; }
+                            const url = c.toDataURL('image/png');
+                            if (!url || url.length < 15000) return; // skip near-blank
+                            chartCount++;
+                            const img = document.createElement('img');
+                            img.src = url;
+                            img.style.cssText = 'max-width:100%;margin:10px 0;border-radius:10px;';
+                            if (cloneCanvases[i]) cloneCanvases[i].replaceWith(img);
+                        } catch(e) {}
+                    });
+                    const bar = clone.querySelector('.export-bar');
+                    if (bar) bar.remove();
+                    bodyHtml += clone.outerHTML;
+                });
+
+                // Extract ticker from report for Bloomberg header
+                const _rawMdEn = thisBubble ? (thisBubble.dataset.markdown || '') : '';
+                const _tickerMatch = _rawMdEn.match(/EisaX Intelligence Report:\s*([A-Z0-9.=\-]+)/i);
+                const _tickerEn = _tickerMatch ? _tickerMatch[1] : 'EQUITY';
+                const _priceMatch = _rawMdEn.match(/Live Price[^\d]*([\d,.]+\s*(?:AED|SAR|EGP|د\.إ|\$|€))/i);
+                const _priceEn = _priceMatch ? _priceMatch[1] : '';
+                const _scoreMatch = _rawMdEn.match(/EisaX Score[^\d]*(\d+)\/100/i);
+                const _scoreEn = _scoreMatch ? _scoreMatch[1] : '';
+                const _sectorMatch = _rawMdEn.match(/\|\s*\*\*Sector:\*\*\s*([^|*\n]+)/i) || _rawMdEn.match(/Sector[:\s]+([A-Za-z ]+)/i);
+                const _sectorEn = _sectorMatch ? _sectorMatch[1].trim() : '';
+                const _verdictMatch = _rawMdEn.match(/\|\s*\*\*(BUY|HOLD|SELL|Positioning:[^*]+|Risk Stance:[^*]+)\s*[^*]*\*\*/i);
+                const _verdictEn = _verdictMatch ? _verdictMatch[1].trim() : '';
+                const _vColor = /BUY|Strong Buy/i.test(_verdictEn) ? '#16a34a' : /SELL|Avoid|Underweight/i.test(_verdictEn) ? '#dc2626' : '#d97706';
+                const _nowEn = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+                const _safeBodyHtml = bodyHtml.replace(/<\/script>/gi, '<\\/script>');
+                const fullHtml = `<!DOCTYPE html>
+<html dir="ltr">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:10pt;color:#0f172a;background:#fff;line-height:1.75;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  /* ── Bloomberg Header ── */
+  .bb-hdr{background:#0a0e21;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bb-top{padding:16px 28px 12px;border-bottom:3px solid #f5c842}
+  .bb-brand-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .bb-logo{color:#f5c842;font-size:17pt;font-weight:800;letter-spacing:.5px}
+  .bb-logo em{color:#94a3b8;font-style:normal;font-weight:400;font-size:9.5pt;margin-left:10px}
+  .bb-badge{background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.3);color:#f5c842;font-size:7.5pt;padding:3px 10px;border-radius:3px;letter-spacing:.8px;font-weight:600}
+  .bb-ticker-row{display:flex;align-items:flex-end;justify-content:space-between}
+  .bb-ticker{color:#fff;font-size:26pt;font-weight:800;line-height:1;letter-spacing:-.5px}
+  .bb-verdict{display:inline-block;background:${_vColor};color:#fff;font-size:10pt;font-weight:700;padding:4px 14px;border-radius:4px;margin-right:12px;vertical-align:middle}
+  .bb-score{display:inline-block;background:rgba(255,255,255,.08);color:#f5c842;font-size:9.5pt;font-weight:700;padding:3px 10px;border-radius:4px;vertical-align:middle}
+  .bb-right{text-align:right;color:#64748b;font-size:8.5pt;line-height:1.7}
+  .bb-right strong{color:#cbd5e1}
+  .bb-strip{background:#111827;padding:8px 28px;display:flex;gap:28px;border-top:1px solid #1e2a3a;flex-wrap:wrap}
+  .bb-item{color:#475569;font-size:8pt}.bb-item strong{color:#94a3b8}
+
+  /* ── Content wrapper ── */
+  .bb-body{padding:18px 28px 12px}
+  .bot-message{margin:0}
+
+  /* ── Memo box ── */
+  .memo-card{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #0a0e21;border-radius:0 6px 6px 0;padding:11px 16px;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;font-size:9pt}
+  .mc-row{display:contents}.mc-lbl{color:#64748b}.mc-val{color:#0f172a;font-weight:600}
+
+  /* ── Headings ── */
+  h1{color:#0a0e21;font-size:13pt;font-weight:800;border-bottom:2px solid #0a0e21;padding-bottom:5px;margin:20px 0 11px}
+  h2{color:#0a0e21;font-size:11pt;font-weight:700;border-left:4px solid #f5c842;padding-left:11px;margin:17px 0 9px}
+  h3{color:#1e3a8a;font-size:10.5pt;font-weight:600;border-left:3px solid #3b82f6;padding-left:9px;margin:13px 0 7px}
+  h4{color:#475569;font-size:10pt;font-weight:600;margin:10px 0 5px}
+
+  /* ── Tables ── */
+  table{border-collapse:collapse;width:100%;margin:11px 0;font-size:9pt;page-break-inside:avoid}
+  thead tr{background:#0a0e21;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  th{color:#f5c842;padding:8px 11px;text-align:left;font-weight:700;font-size:8pt;letter-spacing:.3px;border:none}
+  td{padding:6.5px 11px;border-bottom:1px solid #f1f5f9;color:#1e293b}
+  tbody tr:nth-child(even) td{background:#f8fafc}
+  tbody tr:last-child td{border-bottom:2px solid #0a0e21}
+
+  /* ── Text ── */
+  p{margin:6px 0;line-height:1.8;font-size:10pt}
+  strong,b{color:#0a0e21;font-weight:700}
+  em{color:#475569;font-style:italic}
+  ul,ol{padding-left:20px;margin:7px 0}
+  li{margin:3.5px 0;line-height:1.75;font-size:10pt}
+  blockquote{background:#fefce8;border-left:4px solid #f5c842;padding:9px 13px;border-radius:0 5px 5px 0;color:#78350f;margin:9px 0;font-size:9.5pt}
+  blockquote p{margin:0}
+  code{background:#f1f5f9;padding:1px 6px;border-radius:3px;font-size:8.5pt;font-family:'Courier New',monospace;color:#0f172a}
+  pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:6px;font-size:8.5pt;margin:10px 0;overflow-x:auto}
+  hr{border:none;border-top:1px solid #e2e8f0;margin:14px 0}
+  img{max-width:100%;border-radius:6px;margin:7px 0;display:block}
+
+  /* ── Footer ── */
+  .bb-footer{margin-top:24px;background:#f8fafc;border-top:3px solid #0a0e21;padding:10px 28px;display:flex;justify-content:space-between;align-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bb-fl{color:#64748b;font-size:7.5pt;line-height:1.6}
+  .bb-fl strong{color:#0a0e21;font-size:9pt;display:block;margin-bottom:2px}
+  .bb-fr{color:#94a3b8;font-size:7.5pt;text-align:right}
+
+  @media print{
+    .bb-hdr,.bb-footer{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h2,h3{page-break-after:avoid}
+    table{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<!-- ══ BLOOMBERG HEADER ══ -->
+<div class="bb-hdr">
+  <div class="bb-top">
+    <div class="bb-brand-row">
+      <div class="bb-logo">EisaX <em>Intelligence Platform</em></div>
+      <div class="bb-badge">INVESTMENT INTELLIGENCE · INSTITUTIONAL GRADE</div>
+    </div>
+    <div class="bb-ticker-row">
+      <div>
+        <div class="bb-ticker">${_tickerEn}</div>
+        <div style="margin-top:8px">
+          ${_verdictEn ? `<span class="bb-verdict">${_verdictEn}</span>` : ''}
+          ${_scoreEn ? `<span class="bb-score">EisaX Score: ${_scoreEn}/100</span>` : ''}
+        </div>
+      </div>
+      <div class="bb-right">
+        <strong>Date:</strong> ${_nowEn}<br>
+        ${_priceEn ? `<strong>Live Price:</strong> ${_priceEn}<br>` : ''}
+        ${_sectorEn ? `<strong>Sector:</strong> ${_sectorEn}<br>` : ''}
+        <strong>Source:</strong> EisaX AI + TradingView
+      </div>
+    </div>
+  </div>
+  <div class="bb-strip">
+    <div class="bb-item">Platform: <strong>EisaX</strong></div>
+    <div class="bb-item">Region: <strong>GCC / MENA</strong></div>
+    <div class="bb-item">Type: <strong>Institutional Equity Analysis</strong></div>
+    <div class="bb-item">Classification: <strong>CONFIDENTIAL — Professional Investors Only</strong></div>
+  </div>
+</div>
+<!-- ══ BODY ══ -->
+<div class="bb-body">${_safeBodyHtml}</div>
+<!-- ══ FOOTER ══ -->
+<div class="bb-footer">
+  <div class="bb-fl">
+    <strong>EisaX Intelligence Platform</strong>
+    Generated by AI · For informational purposes only · Not investment advice
+  </div>
+  <div class="bb-fr">
+    www.eisax.com<br>
+    © ${new Date().getFullYear()} EisaX · All Rights Reserved
+  </div>
+</div>
+</body>
+</html>`;
+
+                const res = await fetch('/v1/export/html-pdf', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-API-Key': getApiKey() },
+                    body: JSON.stringify({ html: fullHtml, filename: fname })
+                });
+                const data = await res.json();
+                const dlFile = data.filename || fname;
+                if (!dlFile) throw new Error(data.detail || 'Export failed');
+                const a = document.createElement('a');
+                a.href = '/v1/download/' + dlFile; a.download = dlFile; a.target = '_blank';
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                resetBtn();
+            } catch(e) {
+                alert('Export error: ' + e.message);
+                resetBtn();
+            }
+        }
+
+        async function shareReport(btnEl) {
+            const url = window.location.href;
+            // Try native share sheet (mobile)
+            if (navigator.share) {
+                try { await navigator.share({ title: 'EisaX Investment Report', url }); return; }
+                catch(e) {}
+            }
+            // Fallback: copy URL
+            try {
+                await navigator.clipboard.writeText(url);
+                if (btnEl) {
+                    const orig = btnEl.innerHTML;
+                    btnEl.innerHTML = '✅ Link Copied!';
+                    setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
+                }
+            } catch(e) { prompt('Copy this link:', url); }
+        }
+
+        function printCurrentReport() {
+            // Only print analysis bubbles (skip greetings / short messages)
+            // Deduplicate by first-200-char fingerprint to avoid double content
+            const seen = new Set();
+            const bubbles = [...document.querySelectorAll('.bot-message')]
+                .filter(b => isAnalysisReport(b.innerText || b.textContent || ''));
+            let html = '';
+            bubbles.forEach(b => {
+                const key = (b.innerText || b.textContent || '').substring(0, 200);
+                if (seen.has(key)) return;
+                seen.add(key);
+                const clone = b.cloneNode(true);
+                // Replace canvas with base64 images so they print
+                const canvases = b.querySelectorAll('canvas');
+                const cloneCanvases = clone.querySelectorAll('canvas');
+                canvases.forEach((c, i) => {
+                    try {
+                        const img = document.createElement('img');
+                        img.src = c.toDataURL('image/png');
+                        img.style.cssText = c.style.cssText;
+                        if (cloneCanvases[i]) cloneCanvases[i].replaceWith(img);
+                    } catch(e) {}
+                });
+                // Remove export bar from print
+                const bar = clone.querySelector('.export-bar');
+                if (bar) bar.remove();
+                html += clone.outerHTML + '<hr style="margin:20px 0;border:none;border-top:1px solid #e2e8f0">';
+            });
+            const w = window.open('', '_blank', 'width=900,height=700');
+            const _safeHtml = html.replace(/<\/script>/gi, '<\\/script>');
+            w.document.write(`<!DOCTYPE html><html><head><title>EisaX Report</title>
+                <style>body{font-family:sans-serif;padding:32px;color:#1e293b;max-width:800px;margin:0 auto}
+                table{border-collapse:collapse;width:100%}th{background:#1e3a8a;color:#fff;padding:8px}
+                td{padding:7px;border:1px solid #e2e8f0}img{max-width:100%;border-radius:8px}
+                pre,code{background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:0.85em}
+                @media print{@page{margin:15mm}}</style>
+                </head><body>${_safeHtml}<scr` + `ipt>setTimeout(()=>window.print(),500)</scr` + `ipt></body></html>`);
+            w.document.close();
+        }
+        // ─────────────────────────────────────────────────────────────────
+
+        function copyMsg(btn) {
+            const text = btn.getAttribute('data-text');
+            navigator.clipboard.writeText(text).then(() => {
+                btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i> Copy', 2000);
+            });
+        }
+
+        function retryMsg(btn) {
+            const messages = document.querySelectorAll('.message');
+            const wrapper = btn.closest('.message');
+            const idx = Array.from(messages).indexOf(wrapper);
+            // Get the previous user message
+            for (let i = idx - 1; i >= 0; i--) {
+                const userMsg = messages[i].querySelector('.user-message');
+                if (userMsg) {
+                    sendMessage(userMsg.textContent);
+                    break;
+                }
+            }
+        }
+
+        function showTyping(show) {
+            document.getElementById('typingIndicator').classList.toggle('hidden', !show);
+            const sendBtn = document.getElementById('sendBtn');
+            if (show) {
+                sendBtn.classList.add('sending');
+                sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            } else {
+                sendBtn.classList.remove('sending');
+                sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function sendMessage(text, isVoice = false) {
+            if (isProcessing || !text.trim()) return;
+
+            if (!currentSessionId) {
+                currentSessionId = 'session_' + Date.now();
+            }
+
+            isProcessing = true;
+            addMessage(text, true);
+            showTyping(true);
+
+            // ── Build payload ────────────────────────────────────────────────
+            const _userId = localStorage.getItem('eisax_user_id') || (() => {
+                const id = 'user_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('eisax_user_id', id);
+                return id;
+            })();
+            const payload = { message: text, user_id: _userId, session_id: currentSessionId, files: [] };
+            if (uploadedFiles.length > 0) {
+                for (const file of uploadedFiles) {
+                    const base64 = await fileToBase64(file);
+                    payload.files.push({ name: file.name, type: file.type, data: base64 });
+                }
+            }
+
+            // ── Streaming fetch ──────────────────────────────────────────────
+            let _streamBubble = null;   // the bot-message div being built
+            let _streamText   = '';    // accumulated raw text
+            let _streamMeta   = {};    // done event metadata
+            let _statusEl     = null;  // status line element
+
+            // Create bot bubble immediately (empty, with cursor)
+            const _createStreamBubble = () => {
+                const messagesDiv = document.getElementById('messages');
+                const wrapper = document.createElement('div');
+                wrapper.className = 'message flex flex-col justify-start items-start';
+                wrapper.id = '_streaming_bubble';
+
+                _statusEl = document.createElement('div');
+                _statusEl.style.cssText = 'font-size:12px;color:#6366f1;margin-bottom:4px;min-height:16px;opacity:0.8;';
+                wrapper.appendChild(_statusEl);
+
+                const bubble = document.createElement('div');
+                bubble.className = 'bot-message streaming';
+                bubble.innerHTML = '<span class="stream-cursor">▋</span>';
+                wrapper.appendChild(bubble);
+                messagesDiv.appendChild(wrapper);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                return bubble;
+            };
+
+            const _finalizeStreamBubble = (bubble, fullText, meta) => {
+                // Remove streaming cursor, render markdown
+                const isRTL = isArabic(fullText);
+                if (isRTL) bubble.classList.add('rtl');
+                bubble.classList.remove('streaming');
+                bubble.dataset.markdown = String(fullText || '');
+                try { bubble.innerHTML = marked.parse(String(fullText || '')); }
+                catch (e) { bubble.innerHTML = String(fullText || '').replace(/\n/g, '<br>'); }
+
+                // Chart rendering
+                const tickerMatch = fullText.match(/EisaX Intelligence Report: ([A-Z0-9.]{2,15})/);
+                if (tickerMatch) setTimeout(() => {
+                    const divs = bubble.querySelectorAll('.eisax-chart, [data-ticker]');
+                    divs.forEach(div => {
+                        const tk = div.getAttribute('data-ticker') || tickerMatch[1];
+                        const canvas = document.createElement('canvas');
+                        canvas.style.cssText = 'max-width:100%;margin:8px 0;border-radius:12px;';
+                        canvas.height = 100;
+                        div.replaceWith(canvas);
+                        fetch('/v1/chart-data?ticker=' + tk, { headers: { 'X-API-Key': getApiKey() } })
+                            .then(r => r.json())
+                            .then(d => {
+                                if (!d.dates) return;
+                                const dark = document.documentElement.classList.contains('dark');
+                                const gc = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+                                const tc = dark ? '#94a3b8' : '#64748b';
+                                new Chart(canvas, {
+                                    type: 'line',
+                                    data: { labels: d.dates, datasets: [{ data: d.prices, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.08)', borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4 }] },
+                                    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 6, color: tc }, grid: { color: gc } }, y: { ticks: { color: tc }, grid: { color: gc } } } }
+                                });
+                            }).catch(() => {});
+                    });
+                }, 300);
+
+                // Action buttons
+                const actions = document.createElement('div');
+                actions.className = 'flex gap-4 mt-1 opacity-100 transition-opacity';
+                actions.innerHTML = `
+                    <button onclick="copyMsg(this)" data-text="${fullText.replace(/"/g,'&quot;')}" title="Copy" class="p-1 text-gray-500 hover:text-indigo-600 dark:text-white transition-all"><i class="far fa-copy text-sm"></i></button>
+                    <button onclick="retryMsg(this)" title="Retry" class="p-1 text-gray-500 hover:text-purple-600 dark:text-white transition-all"><i class="fas fa-redo text-sm"></i></button>
+                    <button onclick="playTTS(this.dataset.text,this)" data-text="${fullText.replace(/"/g,'&quot;')}" title="Listen" class="p-1 text-gray-500 hover:text-green-600 dark:text-white transition-all"><i class="fas fa-volume-up text-sm"></i></button>`;
+                bubble.parentElement.appendChild(actions);
+
+                // Remove status element
+                if (_statusEl && _statusEl.parentElement) _statusEl.remove();
+                if (meta.session_id) currentSessionId = meta.session_id;
+            };
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 300000);
+
+                const response = await fetch('/v1/chat/stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-API-Key': getApiKey() },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal,
+                });
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.detail || `Server error: ${response.status}`);
+                }
+
+                showTyping(false);
+                _streamBubble = _createStreamBubble();
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let _sseBuffer = '';
+                const messagesDiv = document.getElementById('messages');
+
+                while (true) {
+                    const { done: _rdone, value } = await reader.read();
+                    if (_rdone) break;
+
+                    _sseBuffer += decoder.decode(value, { stream: true });
+                    const lines = _sseBuffer.split('\n');
+                    _sseBuffer = lines.pop(); // keep incomplete line
+
+                    for (const line of lines) {
+                        if (!line.startsWith('data: ')) continue;
+                        const raw = line.slice(6).trim();
+                        if (raw === '[DONE]') break;
+
+                        let evt;
+                        try { evt = JSON.parse(raw); } catch { continue; }
+
+                        if (evt.type === 'status' && evt.text && _statusEl) {
+                            _statusEl.textContent = evt.text;
+                        } else if (evt.type === 'token' && evt.text) {
+                            _streamText += evt.text;
+                            // Live plain-text render while streaming (no markdown — too slow)
+                            const cursor = _streamBubble.querySelector('.stream-cursor');
+                            if (cursor) {
+                                cursor.insertAdjacentText('beforebegin', evt.text);
+                            } else {
+                                _streamBubble.insertAdjacentText('beforeend', evt.text);
+                            }
+                            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                        } else if (evt.type === 'done') {
+                            _streamMeta = evt;
+                        } else if (evt.type === 'error') {
+                            _streamText = '❌ ' + (evt.text || 'Error');
+                        }
+                    }
+                }
+
+                // Finalize — render full markdown, add buttons
+                if (_streamBubble) _finalizeStreamBubble(_streamBubble, _streamText, _streamMeta);
+                saveSession();
+
+            } catch (error) {
+                showTyping(false);
+                console.error('EisaX Error:', error.name, error.message);
+                // Clean up partial bubble if any
+                const partial = document.getElementById('_streaming_bubble');
+                if (partial) partial.remove();
+                if (error.name === 'AbortError') {
+                    addMessage('⌛ Request timed out. Please try a simpler request or try again.', false);
+                } else {
+                    addMessage('Sorry, I encountered an error: ' + error.message, false);
+                }
+            }
+
+            uploadedFiles = [];
+            document.getElementById('attachedFiles').classList.add('hidden');
+            document.getElementById('attachedFiles').innerHTML = '';
+            isProcessing = false;
+        }
+
+        document.getElementById('sendBtn').addEventListener('click', () => {
+            const input = document.getElementById('messageInput');
+            if (input.value.trim()) {
+                sendMessage(input.value);
+                input.value = '';
+                input.style.height = 'auto';
+            }
+        });
+
+        document.getElementById('messageInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (this.value.trim()) {
+                    sendMessage(this.value);
+                    this.value = '';
+                    this.style.height = 'auto';
+                }
+            }
+        });
+
+        document.getElementById('messageInput').addEventListener('input', function () {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        document.getElementById('fileBtn').addEventListener('click', () => {
+            document.getElementById('fileInput').click();
+        });
+
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            uploadedFiles.push(...files);
+
+            const attachedDiv = document.getElementById('attachedFiles');
+            if (uploadedFiles.length > 0) {
+                attachedDiv.classList.remove('hidden');
+                attachedDiv.innerHTML = uploadedFiles.map((f, i) =>
+                    `<span class="inline-flex items-center bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-3 py-1 rounded-lg text-xs">
+                        <i class="fas fa-file mr-1"></i> ${f.name} 
+                        <button onclick="removeFile(${i})" class="ml-2 text-red-600 hover:text-red-800 font-bold">├ù</button>
+                    </span>`
+                ).join('');
+            }
+
+            e.target.value = '';
+        });
+
+        function removeFile(index) {
+            uploadedFiles.splice(index, 1);
+            const attachedDiv = document.getElementById('attachedFiles');
+            if (uploadedFiles.length === 0) {
+                attachedDiv.classList.add('hidden');
+                attachedDiv.innerHTML = '';
+            } else {
+                attachedDiv.innerHTML = uploadedFiles.map((f, i) =>
+                    `<span class="inline-flex items-center bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-3 py-1 rounded-lg text-xs">
+                        <i class="fas fa-file mr-1"></i> ${f.name} 
+                        <button onclick="removeFile(${i})" class="ml-2 text-red-600 hover:text-red-800 font-bold">├ù</button>
+                    </span>`
+                ).join('');
+            }
+        }
+
+        let micLang = 'ar-SA';
+        function toggleMicLang() {
+            micLang = micLang === 'ar-SA' ? 'en-US' : 'ar-SA';
+            document.getElementById('langToggle').textContent = micLang === 'ar-SA' ? 'AR' : 'EN';
+        }
+        document.getElementById('micBtn').addEventListener('click', () => {
+            if (!window.SpeechRecognition && !window.webkitSpeechRecognition) return;
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = micLang;
+            recognition.interimResults = false;
+            const icon = document.querySelector('#micBtn i');
+            icon.classList.replace('fa-microphone', 'fa-circle');
+            icon.style.color = '#ef4444';
+            recognition.onresult = (e) => {
+                sendMessage(e.results[0][0].transcript, true);
+            };
+            recognition.onend = () => {
+                icon.classList.replace('fa-circle', 'fa-microphone');
+                icon.style.color = '';
+            };
+            recognition.onerror = () => {
+                icon.classList.replace('fa-circle', 'fa-microphone');
+                icon.style.color = '';
+            };
+            recognition.start();
+        });
+
+        renderHistory();
+        if (!currentSessionId) currentSessionId = 'session_' + Date.now();
+        addMessage("Hello! 👋 I'm **EisaX**, your AI financial assistant. How can I help you today?", false);
+
+
+
+    </script>
+</body>
+
+</html>

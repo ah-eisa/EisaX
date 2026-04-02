@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EisaX Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { darkMode: 'class' }</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  body { background:#0b0f1a; font-family:'Inter',system-ui,sans-serif; }
+  .glass { background:rgba(17,24,39,.85); border:1px solid rgba(255,255,255,.07); backdrop-filter:blur(16px); }
+  .glass-light { background:rgba(255,255,255,.9); border:1px solid rgba(0,0,0,.08); }
+  body.light { background:#f1f5f9; }
+  body.light .glass { background:rgba(255,255,255,.9); border:1px solid rgba(0,0,0,.09); }
+  body.light .text-slate-200 { color:#1e293b !important; }
+  body.light .text-slate-300 { color:#334155 !important; }
+  body.light .text-slate-400 { color:#475569 !important; }
+  body.light .text-slate-500 { color:#64748b !important; }
+  body.light .bg-slate-800 { background:#e2e8f0 !important; }
+  body.light .bg-slate-900\/40 { background:rgba(241,245,249,.6) !important; }
+  body.light .border-slate-700 { border-color:#cbd5e1 !important; }
+  body.light .border-slate-800 { border-color:#e2e8f0 !important; }
+  body.light #sidebar { background:rgba(255,255,255,.95); border-right:1px solid #e2e8f0; }
+  .active-dot { width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;display:inline-block;animation:pulse 1.5s infinite; }
+  .idle-dot { width:8px;height:8px;border-radius:50%;background:#64748b;display:inline-block; }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .nav-item { display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:.15s;color:#94a3b8;font-size:.875rem; }
+  .nav-item:hover { background:rgba(99,102,241,.1);color:#c7d2fe; }
+  .nav-item.active { background:rgba(99,102,241,.18);color:#818cf8;font-weight:600; }
+  .badge { font-size:.65rem;padding:2px 8px;border-radius:999px;font-weight:600; }
+  .btn { padding:6px 14px;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;transition:.15s;border:none; }
+  .btn-danger { background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3); }
+  .btn-danger:hover { background:rgba(239,68,68,.25); }
+  .btn-success { background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3); }
+  .btn-success:hover { background:rgba(34,197,94,.25); }
+  .btn-primary { background:rgba(99,102,241,.2);color:#a5b4fc;border:1px solid rgba(99,102,241,.3); }
+  .btn-primary:hover { background:rgba(99,102,241,.35); }
+  .btn-ghost { background:rgba(255,255,255,.05);color:#94a3b8;border:1px solid rgba(255,255,255,.08); }
+  .btn-ghost:hover { background:rgba(255,255,255,.1); }
+  .session-row { cursor:pointer;transition:.12s; }
+  .session-row:hover { background:rgba(99,102,241,.07); }
+  .msg-user { background:rgba(99,102,241,.12);border-left:3px solid #6366f1; }
+  .msg-bot  { background:rgba(255,255,255,.04);border-left:3px solid #ec4899; }
+  #loginOverlay { position:fixed;inset:0;background:#0b0f1a;z-index:999;display:flex;align-items:center;justify-content:center; }
+  .stat-card { border-radius:16px;padding:20px 22px; }
+  ::-webkit-scrollbar{width:5px;height:5px} ::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+  .sparkbar { display:inline-block;width:6px;border-radius:3px 3px 0 0;background:#6366f1;vertical-align:bottom;transition:.3s; }
+  #toast-container { position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px; }
+  .toast { padding:12px 18px;border-radius:12px;font-size:.85rem;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:slideIn .25s ease; }
+  @keyframes slideIn{from{transform:translateX(80px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .modal-backdrop { position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px; }
+  input,textarea,select { outline:none; }
+  .countdown { font-variant-numeric:tabular-nums; }
+  .tier-basic { background:rgba(100,116,139,.18);color:#94a3b8;border:1px solid rgba(100,116,139,.3); }
+  .tier-pro   { background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3); }
+  .tier-vip   { background:rgba(234,179,8,.13);color:#fbbf24;border:1px solid rgba(234,179,8,.35); }
+  .limit-bar  { height:4px;border-radius:4px;background:#1e293b;overflow:hidden;margin-top:3px;width:80px; }
+  .limit-fill { height:100%;border-radius:4px;background:linear-gradient(to right,#6366f1,#ec4899);transition:.3s; }
+  .limit-fill.danger { background:linear-gradient(to right,#ef4444,#f97316); }
+  .tier-btn { padding:6px 14px;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer;transition:.15s;border:1px solid transparent; }
+  .tier-btn.active-basic { background:rgba(100,116,139,.3);color:#cbd5e1;border-color:#64748b; }
+  .tier-btn.active-pro   { background:rgba(59,130,246,.25);color:#93c5fd;border-color:#3b82f6; }
+  .tier-btn.active-vip   { background:rgba(234,179,8,.22);color:#fde68a;border-color:#f59e0b; }
+  .tier-btn:not(.active-basic):not(.active-pro):not(.active-vip) { background:rgba(255,255,255,.04);color:#64748b; }
+  .note-chip { background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.25);color:#a78bfa;border-radius:6px;padding:1px 7px;font-size:.68rem;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle; }
+  .health-ring { width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;border:3px solid; }
+  .health-good { border-color:#22c55e;color:#4ade80;background:rgba(34,197,94,.1); }
+  .health-warn { border-color:#f59e0b;color:#fbbf24;background:rgba(245,158,11,.1); }
+  .health-bad  { border-color:#ef4444;color:#f87171;background:rgba(239,68,68,.1); }
+  .audit-row { padding:10px 20px;border-bottom:1px solid rgba(255,255,255,.04);display:flex;align-items:flex-start;gap:12px;transition:.1s; }
+  .audit-row:hover { background:rgba(99,102,241,.04); }
+  .audit-icon { width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.7rem;flex-shrink:0;margin-top:1px; }
+  .ip-chip { background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fca5a5;border-radius:6px;padding:1px 7px;font-size:.68rem;cursor:pointer;display:inline-block;transition:.15s; }
+  .ip-chip:hover { background:rgba(239,68,68,.2); }
+  .notif-badge { position:absolute;top:-4px;right:-4px;background:#ec4899;color:#fff;font-size:.6rem;font-weight:700;border-radius:999px;min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;padding:0 3px; }
+</style>
+</head>
+<body class="dark text-slate-200">
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Login -->
+<div id="loginOverlay">
+  <div class="glass rounded-2xl p-10 w-full max-w-sm text-center">
+    <div class="text-3xl font-bold mb-1" style="background:linear-gradient(to right,#6366f1,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent">EISAX</div>
+    <p class="text-slate-400 text-sm mb-6">Admin Dashboard</p>
+    <input id="adminPass" type="password" placeholder="Admin Key"
+      class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 mb-3 focus:border-indigo-500">
+    <button onclick="login()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-3 text-sm font-semibold transition">Enter</button>
+    <p id="loginErr" class="text-red-400 text-xs mt-3 hidden">Wrong key — try again</p>
+  </div>
+</div>
+
+<!-- App Shell -->
+<div id="app" class="hidden flex h-screen overflow-hidden">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="w-56 flex-shrink-0 glass flex flex-col border-r border-slate-800">
+    <div class="px-5 py-5 border-b border-slate-800">
+      <div class="text-lg font-bold" style="background:linear-gradient(to right,#6366f1,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent">EISAX ADMIN</div>
+      <div class="text-xs text-slate-500 mt-0.5">Control Panel</div>
+    </div>
+    <nav class="flex-1 p-3 space-y-1">
+      <div class="nav-item active" onclick="switchTab('dashboard')" id="nav-dashboard"><i class="fas fa-chart-line w-4"></i> Dashboard</div>
+      <div class="nav-item" onclick="switchTab('users')" id="nav-users"><i class="fas fa-users w-4"></i> Users</div>
+      <div class="nav-item" onclick="switchTab('messages')" id="nav-messages"><i class="fas fa-envelope w-4"></i> Messages <span id="msg-badge" class="hidden badge bg-pink-900 text-pink-300 ml-auto">0</span></div>
+      <div class="nav-item" onclick="switchTab('settings')" id="nav-settings"><i class="fas fa-cog w-4"></i> Settings</div>
+      <div class="nav-item" onclick="switchTab('audit')" id="nav-audit"><i class="fas fa-shield-alt w-4"></i> Audit Log <span id="audit-badge" class="hidden badge bg-pink-900 text-pink-300 ml-auto">!</span></div>
+    </nav>
+    <div class="p-3 border-t border-slate-800 text-xs text-slate-500 space-y-1">
+      <div class="flex items-center gap-2"><span class="active-dot" id="liveIndicator"></span><span id="liveStatus">Live</span></div>
+      <div>Refresh in <span class="countdown" id="countdown">15</span>s</div>
+      <div id="lastRefreshLabel" class="text-slate-600">—</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Topbar -->
+    <header class="glass border-b border-slate-800 px-6 py-3 flex items-center justify-between flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="font-semibold text-sm text-slate-300" id="pageTitle">Dashboard</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <input id="searchInput" oninput="handleSearch()" placeholder="Search user, IP, device…" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:border-indigo-500 w-52">
+        <button onclick="load()" class="btn btn-ghost text-xs"><i class="fas fa-sync-alt mr-1"></i>Refresh</button>
+        <div class="relative">
+          <button onclick="switchTab('audit')" class="btn btn-ghost text-xs px-2.5" title="Audit Log"><i class="fas fa-bell"></i></button>
+          <span id="notifBadge" class="notif-badge hidden">0</span>
+        </div>
+        <button onclick="toggleTheme()" id="themeToggleBtn" class="btn btn-ghost text-xs px-2.5" title="Toggle theme"><i id="themeIcon" class="fas fa-moon"></i></button>
+      </div>
+    </header>
+
+    <!-- Tab content -->
+    <div class="flex-1 overflow-y-auto p-6">
+
+      <!-- ── DASHBOARD ── -->
+      <div id="tab-dashboard">
+        <!-- Stats -->
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+          <div class="glass stat-card"><div class="text-slate-400 text-xs mb-1">Total Users</div><div id="s-users" class="text-3xl font-bold text-indigo-400">—</div></div>
+          <div class="glass stat-card"><div class="text-slate-400 text-xs mb-1">Total Sessions</div><div id="s-sessions" class="text-3xl font-bold text-purple-400">—</div></div>
+          <div class="glass stat-card"><div class="text-slate-400 text-xs mb-1">Messages Today</div><div id="s-today" class="text-3xl font-bold text-pink-400">—</div></div>
+          <div class="glass stat-card"><div class="text-slate-400 text-xs mb-1">Active Now</div><div id="s-active" class="text-3xl font-bold text-green-400">—</div></div>
+          <div class="glass stat-card"><div class="text-slate-400 text-xs mb-1">This Week</div><div id="s-week" class="text-3xl font-bold text-cyan-400">—</div></div>
+          <div class="glass stat-card"><div class="text-slate-400 text-xs mb-1">Blocked</div><div id="s-blocked" class="text-3xl font-bold text-red-400">—</div></div>
+        </div>
+        <!-- Chart + Recent -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass rounded-2xl p-5">
+            <div class="text-sm font-semibold text-slate-300 mb-4">Messages / hour (last 24h)</div>
+            <div id="sparkChart" class="flex items-end gap-1 h-20"></div>
+            <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>24h ago</span><span>Now</span></div>
+          </div>
+          <div class="glass rounded-2xl p-5">
+            <div class="text-sm font-semibold text-slate-300 mb-3">Recent Activity</div>
+            <div id="recentFeed" class="space-y-2 text-xs text-slate-400 max-h-28 overflow-y-auto"></div>
+          </div>
+        </div>
+        <!-- System Health -->
+        <div class="glass rounded-2xl p-5 mt-4">
+          <div class="text-sm font-semibold text-slate-300 mb-4"><i class="fas fa-server mr-2 text-cyan-400"></i>System Health</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="healthPanel">
+            <div class="flex items-center gap-3"><div class="health-ring health-good" id="h-cpu">—</div><div><div class="text-xs text-slate-400">CPU</div><div class="text-xs text-slate-600" id="h-cpu-lbl">Loading…</div></div></div>
+            <div class="flex items-center gap-3"><div class="health-ring health-good" id="h-mem">—</div><div><div class="text-xs text-slate-400">Memory</div><div class="text-xs text-slate-600" id="h-mem-lbl">Loading…</div></div></div>
+            <div class="flex items-center gap-3"><div class="health-ring health-good" id="h-up">—</div><div><div class="text-xs text-slate-400">Uptime</div><div class="text-xs text-slate-600" id="h-up-lbl">Loading…</div></div></div>
+            <div class="flex items-center gap-3"><div class="health-ring health-good" id="h-status">OK</div><div><div class="text-xs text-slate-400">Status</div><div class="text-xs text-slate-600" id="h-status-lbl">Online</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── USERS ── -->
+      <div id="tab-users" class="hidden">
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-300">All Users <span id="userCount" class="text-slate-500 font-normal"></span></span>
+            <div class="flex gap-2 items-center">
+              <select id="filterStatus" onchange="renderUsers()" class="bg-slate-800 border border-slate-700 text-xs text-slate-300 rounded-lg px-2 py-1.5 focus:border-indigo-500">
+                <option value="all">All</option>
+                <option value="active">Active (5min)</option>
+                <option value="blocked">Blocked</option>
+                <option value="limited">Limited</option>
+                <option value="vip">VIP</option>
+                <option value="pro">Pro</option>
+              </select>
+              <button onclick="exportUsers()" class="btn btn-ghost text-xs py-1"><i class="fas fa-download mr-1"></i>Export CSV</button>
+            </div>
+          </div>
+          <div id="usersTable" class="divide-y divide-slate-800/60"></div>
+        </div>
+      </div>
+
+      <!-- ── MESSAGES ── -->
+      <div id="tab-messages" class="hidden">
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-300">Admin Messages Sent</span>
+            <button onclick="openBroadcastModal()" class="btn btn-primary text-xs py-1"><i class="fas fa-bullhorn mr-1"></i>Broadcast to All</button>
+          </div>
+          <div id="messageLog" class="divide-y divide-slate-800/60"></div>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div id="tab-settings" class="hidden">
+        <div class="max-w-lg space-y-5">
+          <!-- Appearance -->
+          <div class="glass rounded-2xl p-6">
+            <div class="text-sm font-semibold text-slate-300 mb-4"><i class="fas fa-palette mr-2 text-indigo-400"></i>Appearance</div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-slate-400">Theme</span>
+              <div class="flex gap-2">
+                <button onclick="setTheme('dark')" id="btn-dark" class="btn btn-primary text-xs">🌙 Dark</button>
+                <button onclick="setTheme('light')" id="btn-light" class="btn btn-ghost text-xs">☀️ Light</button>
+              </div>
+            </div>
+          </div>
+          <!-- Auto-refresh -->
+          <div class="glass rounded-2xl p-6">
+            <div class="text-sm font-semibold text-slate-300 mb-4"><i class="fas fa-clock mr-2 text-purple-400"></i>Auto-Refresh</div>
+            <div class="flex gap-2">
+              <button onclick="setRefreshInterval(10)" class="btn btn-ghost text-xs">10s</button>
+              <button onclick="setRefreshInterval(15)" class="btn btn-primary text-xs">15s</button>
+              <button onclick="setRefreshInterval(30)" class="btn btn-ghost text-xs">30s</button>
+              <button onclick="setRefreshInterval(60)" class="btn btn-ghost text-xs">60s</button>
+            </div>
+          </div>
+          <!-- Password -->
+          <div class="glass rounded-2xl p-6">
+            <div class="text-sm font-semibold text-slate-300 mb-4"><i class="fas fa-key mr-2 text-pink-400"></i>Change Admin Password</div>
+            <div class="space-y-3">
+              <input id="newPass" type="password" placeholder="New password (min 8 chars)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:border-indigo-500">
+              <input id="confirmPass" type="password" placeholder="Confirm new password" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:border-indigo-500">
+              <button onclick="changePassword()" class="btn btn-primary w-full py-2.5">Change Password</button>
+            </div>
+          </div>
+          <!-- Blocked IPs -->
+          <div class="glass rounded-2xl p-6">
+            <div class="text-sm font-semibold text-slate-300 mb-4"><i class="fas fa-ban mr-2 text-red-400"></i>Blocked IPs</div>
+            <div class="flex gap-2 mb-3">
+              <input id="blockIpInput" type="text" placeholder="IP address to block…" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-200 focus:border-red-500">
+              <button onclick="blockIPManual()" class="btn btn-danger text-xs px-4">Block</button>
+            </div>
+            <div id="blockedIPsList" class="space-y-2 text-xs max-h-40 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── AUDIT LOG ── -->
+      <div id="tab-audit" class="hidden">
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-300"><i class="fas fa-shield-alt mr-2 text-indigo-400"></i>Admin Audit Log</span>
+            <span class="text-xs text-slate-500">Last 200 actions</span>
+          </div>
+          <div id="auditLog" class="max-h-[65vh] overflow-y-auto"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Chat Modal -->
+<div id="chatModal" class="hidden modal-backdrop" onclick="if(event.target===this)closeChatModal()">
+  <div class="glass rounded-2xl w-full max-w-2xl max-h-[82vh] flex flex-col">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+      <div><div id="chatModalTitle" class="font-semibold text-sm"></div><div id="chatModalSub" class="text-slate-400 text-xs mt-0.5"></div></div>
+      <button onclick="closeChatModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+    </div>
+    <div id="chatModalMessages" class="overflow-y-auto flex-1 p-4 flex flex-col gap-2.5"></div>
+  </div>
+</div>
+
+<!-- Message Modal -->
+<div id="msgModal" class="hidden modal-backdrop" onclick="if(event.target===this)closeMsgModal()">
+  <div class="glass rounded-2xl w-full max-w-md p-6">
+    <div class="font-semibold text-sm mb-1">Send Message to User</div>
+    <div id="msgModalTarget" class="text-slate-400 text-xs mb-4"></div>
+    <textarea id="msgContent" rows="4" placeholder="Type your message… it will appear in their next chat response." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 resize-none mb-3 focus:border-indigo-500"></textarea>
+    <div class="flex gap-2 justify-end">
+      <button onclick="closeMsgModal()" class="btn btn-ghost">Cancel</button>
+      <button onclick="sendAdminMessage()" class="btn btn-primary">Send 📢</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Edit Modal -->
+<div id="editModal" class="hidden modal-backdrop" onclick="if(event.target===this)closeEditModal()">
+  <div class="glass rounded-2xl w-full max-w-md p-6">
+    <div class="flex items-center justify-between mb-5">
+      <div>
+        <div class="font-semibold text-sm">Edit User</div>
+        <div id="editModalTarget" class="text-slate-400 text-xs mt-0.5 font-mono"></div>
+      </div>
+      <button onclick="closeEditModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+    </div>
+    <!-- Tier -->
+    <div class="mb-5">
+      <div class="text-xs text-slate-400 mb-2 font-semibold uppercase tracking-wide">Tier</div>
+      <div class="flex gap-2">
+        <button onclick="selectTier('basic')" id="tierBtn-basic" class="tier-btn flex-1">Basic</button>
+        <button onclick="selectTier('pro')"   id="tierBtn-pro"   class="tier-btn flex-1">Pro ⚡</button>
+        <button onclick="selectTier('vip')"   id="tierBtn-vip"   class="tier-btn flex-1">VIP 👑</button>
+      </div>
+    </div>
+    <!-- Daily Limit -->
+    <div class="mb-5">
+      <div class="text-xs text-slate-400 mb-2 font-semibold uppercase tracking-wide">Daily Message Limit <span class="text-slate-600 font-normal normal-case">(0 = unlimited)</span></div>
+      <input id="editLimit" type="number" min="0" placeholder="0 = unlimited" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:border-indigo-500">
+    </div>
+    <!-- Note -->
+    <div class="mb-5">
+      <div class="text-xs text-slate-400 mb-2 font-semibold uppercase tracking-wide">Admin Note</div>
+      <textarea id="editNote" rows="3" placeholder="Private note about this user…" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 resize-none focus:border-indigo-500"></textarea>
+    </div>
+    <div class="flex gap-2 justify-between items-center">
+      <button onclick="deleteUserSessions(editModalUserId)" class="btn btn-danger text-xs py-1"><i class="fas fa-trash mr-1"></i>Clear Sessions</button>
+      <div class="flex gap-2">
+        <button onclick="closeEditModal()" class="btn btn-ghost">Cancel</button>
+        <button onclick="saveUserProfile()" class="btn btn-primary px-5">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Broadcast Modal -->
+<div id="broadcastModal" class="hidden modal-backdrop" onclick="if(event.target===this)closeBroadcastModal()">
+  <div class="glass rounded-2xl w-full max-w-md p-6">
+    <div class="font-semibold text-sm mb-1">📢 Broadcast Message</div>
+    <div class="text-slate-400 text-xs mb-4">Send a message to <strong class="text-slate-300">all users</strong>. It will appear in their next chat response.</div>
+    <textarea id="broadcastContent" rows="4" placeholder="Type your broadcast message…" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 resize-none mb-3 focus:border-indigo-500"></textarea>
+    <div class="flex gap-2 justify-end">
+      <button onclick="closeBroadcastModal()" class="btn btn-ghost">Cancel</button>
+      <button onclick="sendBroadcast()" class="btn btn-primary">Send to All 📢</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let adminKey = '';
+let allData = [];
+let statsData = {};
+let msgData = [];
+let currentTab = 'dashboard';
+let refreshInterval = 15;
+let countdownVal = 15;
+let countdownTimer = null;
+let refreshTimer = null;
+let msgModalUserId = '';
+let editModalUserId = '';
+let editModalTier = 'basic';
+let auditData = [];
+let healthData = {};
+let blockedIPsData = [];
+let notifCount = 0;
+let lastNotifTs = new Date().toISOString().slice(0,19).replace('T',' ');
+const geoCache = {};
+
+// ── Login ─────────────────────────────────────────────────────────────────
+document.getElementById('adminPass').addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+
+async function login() {
+  const k = document.getElementById('adminPass').value.trim();
+  // Verify against backend
+  const r = await fetch('/admin/stats', { headers: {'X-Admin-Key': k} });
+  if (r.ok) {
+    adminKey = k;
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('app').classList.add('flex');
+    const theme = localStorage.getItem('adminTheme') || 'dark';
+    setTheme(theme, true);
+    lastNotifTs = new Date().toISOString().slice(0,19).replace('T',' ');
+    await load();
+    startCountdown();
+    startNotifPolling();
+  } else {
+    document.getElementById('loginErr').classList.remove('hidden');
+  }
+}
+
+// ── Data Loading ──────────────────────────────────────────────────────────
+async function load() {
+  document.getElementById('liveStatus').textContent = 'Syncing…';
+  try {
+    const [r1, r2, r3, r4, r5] = await Promise.all([
+      fetch('/admin/sessions',   { headers: {'X-Admin-Key': adminKey} }),
+      fetch('/admin/stats',      { headers: {'X-Admin-Key': adminKey} }),
+      fetch('/admin/messages',   { headers: {'X-Admin-Key': adminKey} }),
+      fetch('/admin/audit-log',  { headers: {'X-Admin-Key': adminKey} }),
+      fetch('/health'),
+    ]);
+    if (!r1.ok) throw new Error('auth');
+    allData    = await r1.json();
+    statsData  = await r2.json();
+    msgData    = await r3.json();
+    auditData  = await r4.json();
+    healthData = r5.ok ? await r5.json() : {};
+
+    renderStats();
+    renderSparkChart();
+    renderRecentFeed();
+    renderUsers();
+    renderMessages();
+    renderAuditLog();
+    renderHealth();
+    updateMsgBadge();
+
+    document.getElementById('liveStatus').textContent = 'Live';
+    document.getElementById('lastRefreshLabel').textContent = new Date().toLocaleTimeString();
+    resetCountdown();
+  } catch(e) {
+    document.getElementById('liveStatus').textContent = 'Offline';
+    document.getElementById('liveIndicator').style.background = '#ef4444';
+    document.getElementById('liveIndicator').style.boxShadow = '0 0 8px #ef4444';
+  }
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────
+function renderStats() {
+  document.getElementById('s-users').textContent    = statsData.total_users    ?? allData.length;
+  document.getElementById('s-sessions').textContent = statsData.total_sessions ?? '—';
+  document.getElementById('s-today').textContent    = statsData.messages_today ?? '—';
+  document.getElementById('s-active').textContent   = statsData.active_now     ?? '—';
+  document.getElementById('s-week').textContent     = statsData.messages_week  ?? '—';
+  document.getElementById('s-blocked').textContent  = statsData.blocked_users  ?? '—';
+}
+
+function renderSparkChart() {
+  const el = document.getElementById('sparkChart');
+  const hourly = statsData.hourly || {};
+  const hours = Array.from({length:24}, (_,i) => String(i).padStart(2,'0'));
+  const max = Math.max(1, ...Object.values(hourly));
+  el.innerHTML = hours.map(h => {
+    const v = hourly[h] || 0;
+    const pct = Math.max(4, Math.round((v/max)*100));
+    const now = new Date().getHours();
+    const isNow = parseInt(h) === now;
+    return `<div class="sparkbar" style="height:${pct}%;${isNow?'background:#ec4899;':''}" title="${h}:00 — ${v} msgs"></div>`;
+  }).join('');
+}
+
+function renderRecentFeed() {
+  const feed = document.getElementById('recentFeed');
+  // Collect recent messages from allData
+  const recent = [];
+  allData.forEach(u => (u.sessions||[]).forEach(s => {
+    if (s.last_active) recent.push({ user: u.user_id, time: s.last_active, msgs: s.msg_count });
+  }));
+  recent.sort((a,b) => b.time.localeCompare(a.time));
+  feed.innerHTML = recent.slice(0,8).map(r =>
+    `<div class="flex items-center justify-between">
+      <span class="font-mono text-slate-500">${r.user.substring(0,16)}…</span>
+      <span>${r.msgs} msgs · ${timeAgo(r.time)}</span>
+    </div>`
+  ).join('') || '<div class="text-slate-600">No recent activity</div>';
+}
+
+// ── Users ─────────────────────────────────────────────────────────────────
+function renderUsers() {
+  const q      = (document.getElementById('searchInput').value || '').toLowerCase();
+  const filter = document.getElementById('filterStatus').value;
+
+  let data = allData.filter(u => {
+    if (q && !u.user_id.toLowerCase().includes(q) && !(u.ip||'').includes(q) && !deviceLabel(u.user_agent).toLowerCase().includes(q)) return false;
+    if (filter === 'active'   && !isActive(u.last_active)) return false;
+    if (filter === 'blocked'  && !u.blocked) return false;
+    if (filter === 'limited'  && !(u.daily_limit > 0)) return false;
+    if (filter === 'vip'      && u.tier !== 'vip') return false;
+    if (filter === 'pro'      && u.tier !== 'pro') return false;
+    return true;
+  });
+
+  document.getElementById('userCount').textContent = `(${data.length})`;
+
+  const tierColors = { basic:'tier-basic', pro:'tier-pro', vip:'tier-vip' };
+  const tierLabels = { basic:'Basic', pro:'Pro ⚡', vip:'VIP 👑' };
+
+  document.getElementById('usersTable').innerHTML = data.map(u => {
+    const active  = isActive(u.last_active);
+    const { device, browser, icon } = parseUA(u.user_agent);
+    const uid = safeId(u.user_id);
+    const tier = u.tier || 'basic';
+    const dailyLimit = u.daily_limit || 0;
+    const dailyCount = u.daily_count || 0;
+    const limitPct   = dailyLimit > 0 ? Math.min(100, Math.round((dailyCount / dailyLimit) * 100)) : 0;
+    const limitDanger = limitPct >= 80;
+
+    const sessRows = (u.sessions||[]).map(s => `
+      <tr class="session-row text-xs" onclick="openChat('${s.session_id}','${escAttr(u.user_id)}','${s.created_at||''}')">
+        <td class="pl-12 py-2 text-slate-500 font-mono">${s.session_id}</td>
+        <td class="py-2 text-slate-400">${s.msg_count} msgs</td>
+        <td class="py-2 text-slate-400">${timeAgo(s.last_active)}</td>
+        <td class="py-2"><span class="badge ${isActive(s.last_active)?'bg-green-900 text-green-300':'bg-slate-800 text-slate-500'}">${isActive(s.last_active)?'● live':'idle'}</span></td>
+        <td class="py-2 text-indigo-400 text-xs pr-4">View <i class="fas fa-chevron-right text-[10px]"></i></td>
+      </tr>`).join('');
+
+    return `
+    <div class="border-b border-slate-800/60">
+      <div class="flex items-center gap-3 px-5 py-4 hover:bg-slate-800/20 transition cursor-pointer" onclick="toggleUser('${uid}')">
+        <span class="${active?'active-dot':'idle-dot'}"></span>
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm ${u.blocked?'line-through text-red-400':'text-slate-200'}">${u.user_id}</span>
+            <span class="badge ${tierColors[tier]}">${tierLabels[tier]}</span>
+            <span class="badge bg-indigo-900/60 text-indigo-300">${u.session_count} sessions</span>
+            <span class="badge bg-pink-900/60 text-pink-300">${u.total_messages} msgs</span>
+            ${active   ? '<span class="badge bg-green-900 text-green-300">● Active</span>' : ''}
+            ${u.blocked? '<span class="badge bg-red-900 text-red-300">🚫 Blocked</span>' : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
+            <span onclick="event.stopPropagation();blockIPFromCard('${escAttr(u.ip||'')}')" class="ip-chip cursor-pointer" title="Click to block this IP"><i class="fas fa-network-wired mr-1"></i>${u.ip||'—'}</span>
+            <span>${icon} ${device||'—'} · ${browser}</span>
+            <span><i class="fas fa-clock mr-1"></i>${timeAgo(u.last_active)}</span>
+            ${dailyLimit > 0 ? `<span title="${dailyCount}/${dailyLimit} today"><i class="fas fa-tachometer-alt mr-1"></i>${dailyCount}/${dailyLimit}<div class="limit-bar"><div class="limit-fill${limitDanger?' danger':''}" style="width:${limitPct}%"></div></div></span>` : ''}
+            ${u.note ? `<span class="note-chip" title="${escHtml(u.note)}"><i class="fas fa-sticky-note mr-1"></i>${escHtml(u.note.substring(0,30))}${u.note.length>30?'…':''}</span>` : ''}
+          </div>
+        </div>
+        <div class="flex gap-2 ml-2 flex-wrap justify-end">
+          <button onclick="event.stopPropagation();openEditModal('${escAttr(u.user_id)}')" class="btn btn-ghost text-xs py-1"><i class="fas fa-sliders-h mr-1"></i>Edit</button>
+          <button onclick="event.stopPropagation();openMsgModal('${escAttr(u.user_id)}')" class="btn btn-primary text-xs py-1"><i class="fas fa-paper-plane mr-1"></i>Msg</button>
+          ${u.blocked
+            ? `<button onclick="event.stopPropagation();toggleBlock('${escAttr(u.user_id)}',false)" class="btn btn-success text-xs py-1"><i class="fas fa-unlock mr-1"></i>Unblock</button>`
+            : `<button onclick="event.stopPropagation();toggleBlock('${escAttr(u.user_id)}',true)"  class="btn btn-danger  text-xs py-1"><i class="fas fa-ban mr-1"></i>Block</button>`
+          }
+        </div>
+        <i class="fas fa-chevron-down text-slate-600 text-xs ml-1"></i>
+      </div>
+      <div id="u-${uid}" class="hidden bg-slate-900/30">
+        <table class="w-full">
+          <thead><tr class="text-[10px] text-slate-600 uppercase">
+            <th class="pl-12 py-1.5 text-left">Session</th><th class="py-1.5 text-left">Messages</th>
+            <th class="py-1.5 text-left">Last Active</th><th class="py-1.5 text-left">Status</th><th></th>
+          </tr></thead>
+          <tbody>${sessRows||'<tr><td colspan="5" class="pl-12 py-3 text-slate-600 text-xs">No sessions</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('') || '<div class="p-10 text-center text-slate-500 text-sm">No users match your filter</div>';
+}
+
+// ── Messages ──────────────────────────────────────────────────────────────
+function renderMessages() {
+  document.getElementById('messageLog').innerHTML = msgData.length
+    ? msgData.map(m => `
+      <div class="px-5 py-3 flex items-start gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-0.5">
+            <span class="font-mono text-xs text-indigo-400">${m.user_id}</span>
+            <span class="badge ${m.delivered?'bg-green-900 text-green-300':'bg-yellow-900 text-yellow-300'}">${m.delivered?'✓ Delivered':'Pending'}</span>
+            <span class="text-xs text-slate-600">${timeAgo(m.sent_at)}</span>
+          </div>
+          <div class="text-sm text-slate-300">${escHtml(m.content)}</div>
+        </div>
+      </div>`).join('')
+    : '<div class="p-10 text-center text-slate-500 text-sm">No messages sent yet</div>';
+}
+
+function updateMsgBadge() {
+  const pending = msgData.filter(m => !m.delivered).length;
+  const badge = document.getElementById('msg-badge');
+  if (pending > 0) { badge.textContent = pending; badge.classList.remove('hidden'); }
+  else { badge.classList.add('hidden'); }
+}
+
+// ── Block / Unblock ───────────────────────────────────────────────────────
+async function toggleBlock(userId, block) {
+  const action = block ? 'block' : 'unblock';
+  try {
+    const r = await fetch(`/admin/user/${userId}/${action}`, {
+      method: 'POST', headers: {'X-Admin-Key': adminKey}
+    });
+    if (!r.ok) throw new Error();
+    const u = allData.find(x => x.user_id === userId);
+    if (u) u.blocked = block;
+    renderUsers();
+    toast(block ? `🚫 ${userId} blocked` : `✅ ${userId} unblocked`, block ? 'danger' : 'success');
+  } catch { toast('Action failed', 'danger'); }
+}
+
+// ── Admin Message ─────────────────────────────────────────────────────────
+function openMsgModal(userId) {
+  msgModalUserId = userId;
+  document.getElementById('msgModalTarget').textContent = `To: ${userId}`;
+  document.getElementById('msgContent').value = '';
+  document.getElementById('msgModal').classList.remove('hidden');
+}
+function closeMsgModal() { document.getElementById('msgModal').classList.add('hidden'); }
+
+async function sendAdminMessage() {
+  const content = document.getElementById('msgContent').value.trim();
+  if (!content) return toast('Write a message first', 'danger');
+  try {
+    const r = await fetch(`/admin/user/${msgModalUserId}/message`, {
+      method:'POST',
+      headers:{'X-Admin-Key':adminKey,'Content-Type':'application/json'},
+      body: JSON.stringify({content})
+    });
+    if (!r.ok) throw new Error();
+    closeMsgModal();
+    toast('📢 Message queued — will appear on user\'s next request', 'success');
+    await load();
+  } catch { toast('Failed to send message', 'danger'); }
+}
+
+// ── Chat History ──────────────────────────────────────────────────────────
+async function openChat(sessionId, userId, createdAt) {
+  document.getElementById('chatModalTitle').textContent = sessionId;
+  document.getElementById('chatModalSub').textContent = `User: ${userId}${createdAt?' · Created: '+createdAt:''}`;
+  document.getElementById('chatModalMessages').innerHTML = '<div class="text-center text-slate-500 text-sm py-8"><i class="fas fa-spinner fa-spin mr-2"></i>Loading…</div>';
+  document.getElementById('chatModal').classList.remove('hidden');
+  try {
+    const r = await fetch(`/admin/session/${sessionId}`, { headers:{'X-Admin-Key':adminKey} });
+    const msgs = await r.json();
+    if (!msgs.length) { document.getElementById('chatModalMessages').innerHTML='<div class="text-center text-slate-500 py-8">No messages</div>'; return; }
+    document.getElementById('chatModalMessages').innerHTML = msgs.map((m,i) => `
+      <div class="${m.role==='user'?'msg-user':'msg-bot'} rounded-lg px-4 py-3">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-[10px] font-bold ${m.role==='user'?'text-indigo-400':'text-pink-400'} uppercase">${m.role}</span>
+          <span class="text-[10px] text-slate-500">${m.timestamp?timeAgo(m.timestamp):''}</span>
+          <button onclick="navigator.clipboard.writeText(${JSON.stringify(m.content)})" class="ml-auto text-slate-600 hover:text-slate-300 text-[10px]"><i class="fas fa-copy"></i></button>
+        </div>
+        <div class="text-sm text-slate-300 whitespace-pre-wrap" id="msg-${i}">${escHtml(m.content).substring(0,600)}${m.content.length>600?`<span class="hidden" id="more-${i}">${escHtml(m.content.substring(600))}</span><button onclick="document.getElementById('more-${i}').classList.remove('hidden');this.remove()" class="text-indigo-400 text-xs ml-1">…show more</button>`:''}
+        </div>
+      </div>`).join('');
+  } catch { document.getElementById('chatModalMessages').innerHTML='<div class="text-center text-red-400 py-8">Error loading messages</div>'; }
+}
+function closeChatModal() { document.getElementById('chatModal').classList.add('hidden'); }
+
+// ── Settings ──────────────────────────────────────────────────────────────
+function setTheme(t, silent) {
+  const body = document.body;
+  if (t==='light') {
+    body.classList.add('light'); body.classList.remove('dark');
+    document.getElementById('btn-light').className='btn btn-primary text-xs';
+    document.getElementById('btn-dark').className='btn btn-ghost text-xs';
+    document.getElementById('themeIcon').className='fas fa-sun';
+  } else {
+    body.classList.add('dark'); body.classList.remove('light');
+    document.getElementById('btn-dark').className='btn btn-primary text-xs';
+    document.getElementById('btn-light').className='btn btn-ghost text-xs';
+    document.getElementById('themeIcon').className='fas fa-moon';
+  }
+  localStorage.setItem('adminTheme', t);
+  if (!silent) toast(`Theme: ${t}`, 'success');
+}
+
+function toggleTheme() {
+  const current = document.body.classList.contains('light') ? 'light' : 'dark';
+  setTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+function setRefreshInterval(s) {
+  refreshInterval = s;
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(load, s * 1000);
+  toast(`Auto-refresh set to ${s}s`, 'success');
+}
+
+async function changePassword() {
+  const np = document.getElementById('newPass').value;
+  const cp = document.getElementById('confirmPass').value;
+  if (np.length < 8) return toast('Password must be at least 8 characters', 'danger');
+  if (np !== cp) return toast('Passwords do not match', 'danger');
+  try {
+    const r = await fetch('/admin/settings/password', {
+      method:'POST', headers:{'X-Admin-Key':adminKey,'Content-Type':'application/json'},
+      body: JSON.stringify({new_password: np})
+    });
+    if (!r.ok) throw new Error();
+    adminKey = np; // update in-memory key
+    document.getElementById('newPass').value = '';
+    document.getElementById('confirmPass').value = '';
+    toast('✅ Password changed successfully', 'success');
+  } catch { toast('Failed to change password', 'danger'); }
+}
+
+// ── Tab Switching ─────────────────────────────────────────────────────────
+function switchTab(tab) {
+  ['dashboard','users','messages','settings','audit'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t!==tab);
+    const navEl = document.getElementById(`nav-${t}`);
+    if (navEl) navEl.classList.toggle('active', t===tab);
+  });
+  const titles = {dashboard:'Dashboard',users:'Users',messages:'Messages',settings:'Settings',audit:'Audit Log'};
+  document.getElementById('pageTitle').textContent = titles[tab] || tab;
+  currentTab = tab;
+  if (tab === 'audit') {
+    document.getElementById('audit-badge').classList.add('hidden');
+    document.getElementById('notifBadge').classList.add('hidden');
+  }
+  if (tab === 'settings') renderBlockedIPs();
+}
+
+function handleSearch() {
+  if (currentTab !== 'users') switchTab('users');
+  renderUsers();
+}
+
+function toggleUser(uid) {
+  const el = document.getElementById(`u-${uid}`);
+  if (el) el.classList.toggle('hidden');
+}
+
+// ── Countdown & Timer ────────────────────────────────────────────────────
+function startCountdown() {
+  countdownVal = refreshInterval;
+  clearInterval(countdownTimer);
+  clearInterval(refreshTimer);
+  countdownTimer = setInterval(() => {
+    countdownVal--;
+    document.getElementById('countdown').textContent = countdownVal;
+    if (countdownVal <= 0) { load(); }
+  }, 1000);
+  refreshTimer = setInterval(load, refreshInterval * 1000);
+}
+
+function resetCountdown() {
+  countdownVal = refreshInterval;
+  document.getElementById('countdown').textContent = countdownVal;
+}
+
+// ── UA Parser ─────────────────────────────────────────────────────────────
+const SAMSUNG = {'SM-S928':'Galaxy S24 Ultra','SM-S926':'Galaxy S24+','SM-S921':'Galaxy S24','SM-S918':'Galaxy S23 Ultra','SM-S916':'Galaxy S23+','SM-S911':'Galaxy S23','SM-S908':'Galaxy S22 Ultra','SM-S901':'Galaxy S22','SM-S898':'Galaxy S25 Ultra','SM-S931':'Galaxy S25','SM-G998':'Galaxy S21 Ultra','SM-G991':'Galaxy S21','SM-N986':'Galaxy Note 20 Ultra','SM-F946':'Galaxy Z Fold5','SM-F731':'Galaxy Z Flip5','SM-A546':'Galaxy A54','SM-A536':'Galaxy A53','SM-A346':'Galaxy A34','SM-X810':'Galaxy Tab S9'};
+function iOSDevice(ua){const m=ua.match(/OS (\d+)_/);const v=m?parseInt(m[1]):0;if(/iPad/.test(ua))return'iPad (iPadOS '+v+')';if(v>=18)return'iPhone 16 series';if(v>=17)return'iPhone 15 series';if(v>=16)return'iPhone 14 series';return'iPhone (iOS '+v+')';}
+function parseUA(ua){
+  if(!ua||ua==='—')return{device:'—',browser:'—',icon:'💻'};
+  let browser='Browser',device='',icon='💻';
+  if(/SamsungBrowser/.test(ua))browser='Samsung Browser';
+  else if(/EdgA|EdgiOS/.test(ua))browser='Edge Mobile';
+  else if(/Edg\//.test(ua))browser='Edge';
+  else if(/CriOS/.test(ua))browser='Chrome iOS';
+  else if(/Chrome\//.test(ua))browser='Chrome';
+  else if(/Firefox\//.test(ua))browser='Firefox';
+  else if(/Safari\//.test(ua))browser='Safari';
+  if(/iPhone|iPad/.test(ua)){icon='📱';device=iOSDevice(ua);}
+  else if(/SM-[A-Z]\d{3}/.test(ua)){icon='📱';const m=ua.match(/SM-[A-Z]\d{3}[A-Z]?/)?.[0]||'';const k=Object.keys(SAMSUNG).find(k=>m.startsWith(k));device=k?SAMSUNG[k]:'Samsung '+m;}
+  else if(/Android/.test(ua)){icon='📱';const m=ua.match(/\(Linux; Android [\d.]+;?\s*([^)]+)\)/);if(m){const r=m[1].trim().split(';')[0].trim();device=(r==='K'||r.length<=2)?'Android Device':r.substring(0,24);}else device='Android Device';}
+  else if(/Macintosh/.test(ua)){icon='💻';device='Mac';}
+  else if(/Windows NT/.test(ua)){icon='💻';device='Windows PC';}
+  else if(/Linux/.test(ua)){icon='🖥️';device='Linux';}
+  else device='Unknown';
+  return{device,browser,icon};
+}
+function deviceLabel(ua){const{device,browser}=parseUA(ua);return `${device} ${browser}`;}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function isActive(ts){if(!ts)return false;return(Date.now()-new Date(ts+'Z').getTime())/60000<5;}
+function timeAgo(ts){if(!ts)return'—';const d=Math.floor((Date.now()-new Date(ts+'Z').getTime())/1000);if(d<60)return d+'s ago';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago';}
+function escHtml(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escAttr(t){return t.replace(/'/g,"\\'");}
+function safeId(t){return t.replace(/[^a-z0-9]/gi,'_');}
+
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  const colors = {success:'bg-green-700 text-white',danger:'bg-red-700 text-white',info:'bg-indigo-700 text-white'};
+  el.className = `toast ${colors[type]||colors.info}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+// ── System Health ─────────────────────────────────────────────────────────
+function renderHealth() {
+  const h = healthData;
+  if (!h || !h.status) return;
+  const cpu = h.cpu_pct ?? 0;
+  const mem = h.memory_used_pct ?? 0;
+  const upH = h.uptime_hours ?? 0;
+
+  const ringClass = v => v >= 85 ? 'health-bad' : v >= 60 ? 'health-warn' : 'health-good';
+  const el = (id, val, cls, lbl) => {
+    const r = document.getElementById(id);
+    if (r) { r.textContent = val; r.className = `health-ring ${cls}`; }
+    const l = document.getElementById(id + '-lbl');
+    if (l) l.textContent = lbl;
+  };
+  el('h-cpu',    cpu + '%',   ringClass(cpu), 'of capacity');
+  el('h-mem',    mem + '%',   ringClass(mem), 'RAM used');
+  el('h-up',     upH + 'h',  'health-good',  'uptime');
+  el('h-status', 'OK',        'health-good',  h.agent || 'Online');
+}
+
+// ── Audit Log ─────────────────────────────────────────────────────────────
+function renderAuditLog() {
+  const el = document.getElementById('auditLog');
+  if (!el) return;
+  const actionMeta = {
+    block_user:       { icon: 'fa-ban',         bg: 'rgba(239,68,68,.15)',   color: '#f87171' },
+    unblock_user:     { icon: 'fa-unlock',       bg: 'rgba(34,197,94,.12)',   color: '#4ade80' },
+    message_user:     { icon: 'fa-paper-plane',  bg: 'rgba(99,102,241,.15)',  color: '#a5b4fc' },
+    broadcast:        { icon: 'fa-bullhorn',      bg: 'rgba(99,102,241,.15)',  color: '#a5b4fc' },
+    set_tier:         { icon: 'fa-star',          bg: 'rgba(234,179,8,.12)',   color: '#fbbf24' },
+    set_limit:        { icon: 'fa-tachometer-alt',bg: 'rgba(139,92,246,.13)', color: '#a78bfa' },
+    set_note:         { icon: 'fa-sticky-note',   bg: 'rgba(139,92,246,.13)', color: '#a78bfa' },
+    change_password:  { icon: 'fa-key',           bg: 'rgba(245,158,11,.12)', color: '#fbbf24' },
+    delete_sessions:  { icon: 'fa-trash',         bg: 'rgba(239,68,68,.15)',  color: '#f87171' },
+    block_ip:         { icon: 'fa-network-wired', bg: 'rgba(239,68,68,.15)',  color: '#f87171' },
+    unblock_ip:       { icon: 'fa-network-wired', bg: 'rgba(34,197,94,.12)',  color: '#4ade80' },
+  };
+  el.innerHTML = auditData.length
+    ? auditData.map(a => {
+        const m = actionMeta[a.action] || { icon:'fa-circle', bg:'rgba(100,116,139,.15)', color:'#94a3b8' };
+        return `<div class="audit-row">
+          <div class="audit-icon" style="background:${m.bg}"><i class="fas ${m.icon}" style="color:${m.color}"></i></div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-slate-300">${a.action.replace(/_/g,' ')}</span>
+              ${a.target ? `<span class="font-mono text-xs text-indigo-400">${escHtml(a.target)}</span>` : ''}
+              <span class="text-[10px] text-slate-600 ml-auto">${timeAgo(a.timestamp)}</span>
+            </div>
+            ${a.details ? `<div class="text-xs text-slate-500 mt-0.5 truncate">${escHtml(a.details)}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="p-10 text-center text-slate-500 text-sm">No admin actions recorded yet</div>';
+}
+
+// ── IP Blocking ───────────────────────────────────────────────────────────
+async function blockIP(ip, reason) {
+  try {
+    const r = await fetch(`/admin/ip/${encodeURIComponent(ip)}/block`, {
+      method:'POST', headers:{'X-Admin-Key':adminKey,'Content-Type':'application/json'},
+      body: JSON.stringify({reason: reason || ''})
+    });
+    if (!r.ok) throw new Error();
+    toast(`🚫 IP ${ip} blocked`, 'danger');
+    renderBlockedIPs();
+  } catch { toast('Failed to block IP', 'danger'); }
+}
+
+async function unblockIP(ip) {
+  try {
+    const r = await fetch(`/admin/ip/${encodeURIComponent(ip)}/unblock`, {
+      method:'POST', headers:{'X-Admin-Key':adminKey}
+    });
+    if (!r.ok) throw new Error();
+    blockedIPsData = blockedIPsData.filter(x => x.ip !== ip);
+    toast(`✅ IP ${ip} unblocked`, 'success');
+    renderBlockedIPs();
+  } catch { toast('Failed to unblock IP', 'danger'); }
+}
+
+async function blockIPManual() {
+  const ip = document.getElementById('blockIpInput').value.trim();
+  if (!ip) return toast('Enter an IP address', 'danger');
+  await blockIP(ip, 'Manual block');
+  document.getElementById('blockIpInput').value = '';
+}
+
+async function blockIPFromCard(ip) {
+  if (!confirm(`Block IP: ${ip}?\n\nAll users from this IP will be denied access.`)) return;
+  await blockIP(ip, 'Blocked from user card');
+}
+
+async function renderBlockedIPs() {
+  try {
+    const r = await fetch('/admin/blocked-ips', { headers:{'X-Admin-Key':adminKey} });
+    blockedIPsData = await r.json();
+  } catch { blockedIPsData = []; }
+  const el = document.getElementById('blockedIPsList');
+  if (!el) return;
+  el.innerHTML = blockedIPsData.length
+    ? blockedIPsData.map(b => `
+        <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-800/50">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs text-red-400">${escHtml(b.ip)}</span>
+            ${b.reason ? `<span class="text-xs text-slate-500">${escHtml(b.reason)}</span>` : ''}
+            <span class="text-[10px] text-slate-600">${timeAgo(b.blocked_at)}</span>
+          </div>
+          <button onclick="unblockIP('${escAttr(b.ip)}')" class="btn btn-success text-xs py-0.5 px-2">Unblock</button>
+        </div>`).join('')
+    : '<div class="text-slate-600 text-xs py-2">No IPs blocked</div>';
+}
+
+// ── Delete User Sessions ──────────────────────────────────────────────────
+async function deleteUserSessions(userId) {
+  if (!userId) return;
+  if (!confirm(`Delete ALL sessions and chat history for:\n${userId}\n\nThis cannot be undone.`)) return;
+  try {
+    const r = await fetch(`/admin/user/${userId}/sessions`, {
+      method:'DELETE', headers:{'X-Admin-Key':adminKey}
+    });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    allData = allData.filter(u => u.user_id !== userId);
+    closeEditModal();
+    renderUsers();
+    toast(`🗑 ${data.sessions_deleted} sessions deleted for ${userId}`, 'success');
+  } catch { toast('Failed to delete sessions', 'danger'); }
+}
+
+// ── Notifications ─────────────────────────────────────────────────────────
+function startNotifPolling() {
+  setInterval(checkNotifications, 30000);
+}
+
+async function checkNotifications() {
+  try {
+    const r = await fetch(`/admin/notifications?since=${encodeURIComponent(lastNotifTs)}`, {
+      headers:{'X-Admin-Key':adminKey}
+    });
+    if (!r.ok) return;
+    const data = await r.json();
+    lastNotifTs = new Date().toISOString().slice(0,19).replace('T',' ');
+    if (data.new_users > 0) {
+      notifCount += data.new_users;
+      const badge = document.getElementById('notifBadge');
+      const auditBadge = document.getElementById('audit-badge');
+      badge.textContent = notifCount; badge.classList.remove('hidden');
+      auditBadge.textContent = '!'; auditBadge.classList.remove('hidden');
+      toast(`🆕 ${data.new_users} new user(s) joined`, 'info');
+    }
+    if (data.new_messages > 5) {
+      toast(`💬 ${data.new_messages} new messages`, 'info');
+    }
+  } catch {}
+}
+
+// ── User Edit Modal ───────────────────────────────────────────────────────
+function openEditModal(userId) {
+  editModalUserId = userId;
+  document.getElementById('editModalTarget').textContent = userId;
+  const u = allData.find(x => x.user_id === userId);
+  editModalTier = u?.tier || 'basic';
+  document.getElementById('editLimit').value = u?.daily_limit || 0;
+  document.getElementById('editNote').value  = u?.note || '';
+  selectTier(editModalTier, true);
+  document.getElementById('editModal').classList.remove('hidden');
+}
+function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+function selectTier(tier, silent) {
+  editModalTier = tier;
+  ['basic','pro','vip'].forEach(t => {
+    const btn = document.getElementById(`tierBtn-${t}`);
+    btn.className = 'tier-btn flex-1' + (t === tier ? ` active-${t}` : '');
+  });
+}
+
+async function saveUserProfile() {
+  const limit = parseInt(document.getElementById('editLimit').value) || 0;
+  const note  = document.getElementById('editNote').value.trim();
+  const uid   = editModalUserId;
+  try {
+    await Promise.all([
+      fetch(`/admin/user/${uid}/tier`,  { method:'POST', headers:{'X-Admin-Key':adminKey,'Content-Type':'application/json'}, body: JSON.stringify({tier: editModalTier}) }),
+      fetch(`/admin/user/${uid}/limit`, { method:'POST', headers:{'X-Admin-Key':adminKey,'Content-Type':'application/json'}, body: JSON.stringify({daily_limit: limit}) }),
+      fetch(`/admin/user/${uid}/note`,  { method:'POST', headers:{'X-Admin-Key':adminKey,'Content-Type':'application/json'}, body: JSON.stringify({note}) }),
+    ]);
+    // Update local state
+    const u = allData.find(x => x.user_id === uid);
+    if (u) { u.tier = editModalTier; u.daily_limit = limit; u.note = note; }
+    closeEditModal();
+    renderUsers();
+    toast(`✅ ${uid} updated`, 'success');
+  } catch { toast('Failed to save changes', 'danger'); }
+}
+
+// ── Broadcast ─────────────────────────────────────────────────────────────
+function openBroadcastModal() {
+  document.getElementById('broadcastContent').value = '';
+  document.getElementById('broadcastModal').classList.remove('hidden');
+}
+function closeBroadcastModal() { document.getElementById('broadcastModal').classList.add('hidden'); }
+
+async function sendBroadcast() {
+  const content = document.getElementById('broadcastContent').value.trim();
+  if (!content) return toast('Write a message first', 'danger');
+  try {
+    const r = await fetch('/admin/broadcast', {
+      method:'POST',
+      headers:{'X-Admin-Key':adminKey,'Content-Type':'application/json'},
+      body: JSON.stringify({content})
+    });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    closeBroadcastModal();
+    toast(`📢 Broadcast sent to ${data.recipients} users`, 'success');
+    await load();
+  } catch { toast('Failed to send broadcast', 'danger'); }
+}
+
+// ── Export CSV ────────────────────────────────────────────────────────────
+function exportUsers() {
+  const a = document.createElement('a');
+  a.href = `/admin/export/users?key=${encodeURIComponent(adminKey)}`;
+  // Use header-based auth via a hidden form POST instead
+  fetch('/admin/export/users', { headers:{'X-Admin-Key':adminKey} })
+    .then(r => r.blob())
+    .then(blob => {
+      const url = URL.createObjectURL(blob);
+      a.href = url; a.download = 'eisax_users_export.csv';
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a); URL.revokeObjectURL(url);
+      toast('📥 Export downloaded', 'success');
+    }).catch(() => toast('Export failed', 'danger'));
+}
+
+// ── Keyboard shortcuts ────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') { closeChatModal(); closeMsgModal(); closeEditModal(); closeBroadcastModal(); }
+  if (e.key==='/' && document.activeElement.tagName!=='INPUT' && document.activeElement.tagName!=='TEXTAREA') {
+    e.preventDefault(); document.getElementById('searchInput').focus();
+  }
+  if (e.key==='r' && document.activeElement.tagName!=='INPUT' && document.activeElement.tagName!=='TEXTAREA') load();
+});
+</script>
+</body>
+</html>
